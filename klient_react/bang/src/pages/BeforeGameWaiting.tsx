@@ -1,5 +1,6 @@
 import CharacterPicker from "../components/CharacterPicker";
 import PlayersWaitingGame from "../components/PlayersWaitingGame";
+import GameConfigSettings from "../components/GameConfigSettings";
 import { useGame } from "../modules/GameContext";
 import WaitingRoom from "./WaitingRoom";
 import css from "../styles/waitingPage.module.css";
@@ -16,6 +17,7 @@ export default function BeforeGameWaiting() {
             {gameState.allowedUIElements.includes("POSTAVA") ?
             <CharacterPicker />: null}
             <QRConnectButton code={gameState.gameCode}/>
+            <GameConfigSettings />
             <PlayersWaitingGame/>
         </WaitingRoom>
     );

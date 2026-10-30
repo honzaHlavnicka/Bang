@@ -12,6 +12,12 @@
     "OK": "OK",
     "Spustit hru": "Start game",
     "Připojení hráči:": "Connected players:",
+    "Nastavení pravidel": "Game Rules Settings",
+    "Rozbalit nastavení pravidel": "Expand rules settings",
+    "Sbalit nastavení pravidel": "Collapse rules settings",
+    "Správce hry": "Game Host",
+    "Pouze pro čtení": "Read only",
+    "Pravidla může měnit pouze správce hry.": "Only the game host can adjust the rules.",
     "Zrušit": "Cancel",
     "zrušit": "Cancel",
     "dialog": {

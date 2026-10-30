@@ -1,6 +1,8 @@
 package cz.honzaa.bang.pluginy.prsi;
 
 import cz.honzaa.bang.sdk.*;
+import cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace;
+import cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -149,5 +151,40 @@ public class PravidlaPrsiTest {
 
         verify(spravceTahu).vyraditHrace(hrac1);
         verify(komunikator, never()).posliKonecHry();
+    }
+
+    @Test
+    @DisplayName("Výchozí hodnoty konfigurace Prší jsou červená za 4 a počet karet 4")
+    public void testKonfiguraceVychoziHodnoty() {
+        KonfiguracniSchema schema = pravidla.getKonfiguracniSchema();
+        assertNotNull(schema);
+        assertEquals(1, schema.getSekce().size());
+        assertEquals("$prsi.config.section_rules", schema.getSekce().get(0).getNazev());
+
+        assertTrue(pravidla.isCervenaZaCtyri());
+        assertEquals(4, pravidla.getPocetZacatecnichKaret());
+    }
+
+    @Test
+    @DisplayName("Aplikace konfigurace upraví chování červené sedmičky a počátečního počtu karet")
+    public void testKonfiguraceAplikace() {
+        HerniKonfigurace config = new HerniKonfigurace();
+        config.set("CERVENA_ZA_CTYRY", false);
+        config.set("POCET_KARET", 6);
+
+        pravidla.aplikujKonfiguraci(config);
+
+        assertFalse(pravidla.isCervenaZaCtyri());
+        assertEquals(6, pravidla.getPocetZacatecnichKaret());
+
+        // Červená sedma teď přidá jen 2 karty
+        pravidla.zahranaSedmicka(true);
+        when(hrac1.jeNaTahu()).thenReturn(true);
+        pravidla.hracChceLiznout(hrac1);
+        verify(hrac1, times(2)).lizni();
+
+        // Rozdání rozdá 6 karet
+        pravidla.pripravitHrace(hrac2);
+        verify(hrac2, times(6)).lizni();
     }
 }

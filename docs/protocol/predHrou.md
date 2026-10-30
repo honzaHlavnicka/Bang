@@ -71,6 +71,7 @@ Administrátor hry (hostitel, který hru založil, nebo na kterého práva pře�
 - **Přidání bota:** Administrátor odešle `pridejBota` (nebo `pridejBota:<jmeno>`). Pokud hra boty podporuje, server vytvoří virtuálního hráče s `"isBot": true` a rozešle `novyHrac:<json>` a aktualizovaný seznam `hraci:<json>`. Pokud hra boty nepodporuje, vrátí chybu `HRA_NEPODPORUJE` (kód 21).
 - **Vyhození hráče:** Administrátor odešle `vyhodHrace:<idHrace>`. Cílový hráč obdrží chybu `VYHOZEN_ZE_HRY` (kód 19) a jeho spojení je ukončeno. Ostatním se rozešle aktualizovaný seznam hráčů.
 - **Změna / nahrazení hry:** Administrátor může poslat `nahradHru:<typHry>`. Server vytvoří novou místnost a rozešle `nahradHruBezPtani:<noveId>,<jmeno>` administrátorovi a `nahradHru:<noveId>,<jmeno>` ostatním hráčům s dotazem na přechod do nové hry.
+- **Nastavení pravidel hry:** Administrátor může v lobby upravovat volitelná pravidla hry pomocí `zmenaKonfigurace:{"klic":"...","hodnota":...}`. Server změnu validuje a okamžitě rozešle všem hráčům v místnosti. Podrobný popis viz [konfigurace.md](konfigurace.md).
 
 ## Přehled zpráv
 
@@ -280,6 +281,33 @@ nahradHru:1
 ```
 
 **Reakce serveru:** Administrátor obdrží `nahradHruBezPtani:<noveId>,<jmeno>` a ostatní hráči `nahradHru:<noveId>,<jmeno>` s potvrzovacím dialogem.
+
+---
+
+#### `zmenaKonfigurace:<json>`
+**Účel:** Změna hodnoty volitelného pravidla (homerule) před spuštěním hry
+
+**Payload:** JSON objekt obsahující `klic` (identifikátor položky) a `hodnota` (nová hodnota daného typu)
+
+**Kdy poslat:** V lobby před zahájením hry (pouze administrátor hry)
+
+**Omezení:**
+- Pouze administrátor hry
+- Hra nesmí být zahájena
+- Hodnota musí projít validací definovanou ve schématu položky pluginu
+
+**Příklad:**
+```
+zmenaKonfigurace:{"klic":"pivoProDva","hodnota":true}
+zmenaKonfigurace:{"klic":"limitKaret","hodnota":"BEZ_LIMITU"}
+```
+
+**Reakce serveru:** Server ověří oprávnění a validitu hodnoty. Pokud je změna v pořádku, uloží ji a rozešle zprávu `zmenaKonfigurace:{"klic":"...","hodnota":...}` všem hráčům v místnosti.
+
+**Možné chyby:**
+- `{"error":"$error.nejsi_admin_hry","kod":17,"skupina":1}` - pokud nejste administrátor
+- `{"error":"$error.hra_uz_zahajena","kod":20,"skupina":1}` - pokud hra již běží
+- `{"error":"$error.chyba_protokolu","kod":10,"skupina":1}` - při neplatném JSON formátu
 
 ---
 
@@ -726,6 +754,38 @@ nahradHruBezPtani:654321,Honza
 **Příklad:**
 ```
 preklady:{"karta.bang":"Bang!","popis.bang":"Vystřelí na jiného hráče."}
+```
+
+---
+
+#### `konfiguraceSchema:<json>`
+**Účel:** Schéma volitelných pravidel definovaných herním pluginem včetně jejich výchozích a aktuálních hodnot
+
+**Payload:** JSON objekt obsahující pole `sekce` a jednotlivé položky s jejich metadaty (`id`, `typ`, `nazev`, `popis`, `vychoziHodnota`, `aktualniHodnota`, `moznosti`, `min`, `max`, `krok`, `jednotka`)
+
+**Kdy čekat:** Automaticky po vytvoření nové hry a při připojení ke hře v lobby (součást `nactiHru`)
+
+**Co dělat:** Uložit schéma a naplnit výchozí hodnoty do stavu klienta. Zobrazit panel pravidel (`GameConfigSettings`). Pro administrátora povolit editaci, pro ostatní hráče zobrazit prvky jako `disabled`.
+
+**Příklad:**
+```
+konfiguraceSchema:{"sekce":[{"id":"pravidla","nazev":"Pravidla hry","polozky":[{"id":"pivoProDva","typ":"BOOLEAN","nazev":"Pivo pro 2 hráče","vychoziHodnota":false,"aktualniHodnota":false}]}]}
+```
+
+---
+
+#### `zmenaKonfigurace:<json>`
+**Účel:** Oznámení o změně konkrétního pravidla administrátorem v reálném čase
+
+**Payload:** JSON objekt `{"klic": string, "hodnota": any}`
+
+**Kdy čekat:** Kdykoliv administrátor změní nějaké pravidlo v lobby
+
+**Co dělat:** Aktualizovat hodnotu pravidla v lokálním stavu klienta (všichni hráči v lobby vidí živou změnu)
+
+**Příklad:**
+```
+zmenaKonfigurace:{"klic":"pivoProDva","hodnota":true}
 ```
 
 ---

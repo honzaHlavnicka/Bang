@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { handleGameMessage, translateServerText } from '../modules/gameActions';
+import { handleGameMessage, translateServerText, sendGameConfigChange } from '../modules/gameActions';
 import { gameStateDefault, type GameStateType } from '../modules/GameContext';
+import type { DialogState } from '../modules/DialogContext';
 import type { RefObject } from 'react';
 
 describe('gameActions - translateServerText', () => {
   it('vrací běžný text beze změny', () => {
     expect(translateServerText('Ahoj')).toBe('Ahoj');
     expect(translateServerText('')).toBe('');
-    expect(translateServerText(null as any)).toBe(null);
+    expect(translateServerText(null as unknown as string)).toBe(null);
   });
 
   it('zpracovává text začínající na $ jako překladový klíč', () => {
@@ -25,9 +26,9 @@ describe('gameActions - handleGameMessage', () => {
   let state: GameStateType;
   let stateRef: RefObject<GameStateType>;
   let setGameState: (updater: (prev: GameStateType) => GameStateType) => void;
-  let openDialog: any;
-  let notify: any;
-  let socket: any;
+  let openDialog: (dialog: DialogState) => void;
+  let notify: (message: string) => void;
+  let socket: WebSocket;
 
   beforeEach(() => {
     state = { ...gameStateDefault };
@@ -38,7 +39,7 @@ describe('gameActions - handleGameMessage', () => {
     });
     openDialog = vi.fn();
     notify = vi.fn();
-    socket = { send: vi.fn(), readyState: 1 };
+    socket = { send: vi.fn(), readyState: 1 } as unknown as WebSocket;
   });
 
   const dispatch = (data: string) => {
@@ -133,8 +134,8 @@ describe('gameActions - handleGameMessage', () => {
 
   it('zpracuje zprávu pocetZivotu a aktualizuje životy daného hráče', () => {
     state.players = [
-      { id: 1, name: 'Hrac 1', health: 4, role: 'SERIF', cardsInHand: 4, inPlayCards: [] } as any,
-      { id: 2, name: 'Hrac 2', health: 3, role: 'BANDITA', cardsInHand: 3, inPlayCards: [] } as any,
+      { id: 1, name: 'Hrac 1', health: 4, role: 'SERIF', cardsInHand: 4, inPlayCards: [], character: '', isCurrentTurn: false },
+      { id: 2, name: 'Hrac 2', health: 3, role: 'BANDITA', cardsInHand: 3, inPlayCards: [], character: '', isCurrentTurn: false },
     ];
     stateRef.current = state;
 
@@ -213,5 +214,93 @@ describe('gameActions - handleGameMessage', () => {
       })
     );
     expect(state.inGame).toBe(true);
+  });
+
+  it('zpracuje zprávu konfiguraceSchema a uloží schéma i výchozí hodnoty', () => {
+    const schemaPayload = JSON.stringify({
+      sekce: [
+        {
+          id: 'pravidla',
+          nazev: 'Pravidla hry',
+          polozky: [
+            {
+              id: 'pivoProDva',
+              typ: 'BOOLEAN',
+              nazev: 'Pivo pro 2',
+              vychoziHodnota: false,
+            },
+            {
+              id: 'limitKaret',
+              typ: 'SELECT',
+              nazev: 'Limit karet',
+              vychoziHodnota: 'AKTUALNI_ZIVOTY',
+              moznosti: [
+                { hodnota: 'AKTUALNI_ZIVOTY', nazev: 'Podle životů' },
+                { hodnota: 'BEZ_LIMITU', nazev: 'Bez limitu' },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    dispatch(`konfiguraceSchema:${schemaPayload}`);
+
+    expect(state.gameConfigSchema).not.toBeNull();
+    expect(state.gameConfigSchema?.sekce.length).toBe(1);
+    expect(state.gameConfigValues?.pivoProDva).toBe(false);
+    expect(state.gameConfigValues?.limitKaret).toBe('AKTUALNI_ZIVOTY');
+  });
+
+  it('zpracuje zprávu konfiguraceSchema s klíči vychozi a hodnota (jak posílá server pro Prší)', () => {
+    const schemaPayload = JSON.stringify({
+      sekce: [
+        {
+          id: 'pravidla',
+          nazev: '$prsi.config.section_rules',
+          polozky: [
+            {
+              id: 'CERVENA_ZA_CTYRY',
+              typ: 'BOOLEAN',
+              nazev: '$prsi.config.cervena_za_ctyri_nazev',
+              vychozi: true,
+              hodnota: true,
+            },
+            {
+              id: 'POCET_KARET',
+              typ: 'NUMBER',
+              nazev: '$prsi.config.pocet_karet_nazev',
+              vychozi: 4,
+              hodnota: 4,
+              min: 4,
+              max: 10,
+              krok: 1,
+            },
+          ],
+        },
+      ],
+    });
+
+    dispatch(`konfiguraceSchema:${schemaPayload}`);
+
+    expect(state.gameConfigSchema).not.toBeNull();
+    expect(state.gameConfigValues?.CERVENA_ZA_CTYRY).toBe(true);
+    expect(state.gameConfigValues?.POCET_KARET).toBe(4);
+  });
+
+  it('zpracuje zprávu zmenaKonfigurace a aktualizuje konkrétní položku', () => {
+    state.gameConfigValues = { pivoProDva: false, limitKaret: 'AKTUALNI_ZIVOTY' };
+    stateRef.current = state;
+
+    dispatch('zmenaKonfigurace:{"klic":"pivoProDva","hodnota":true}');
+
+    expect(state.gameConfigValues?.pivoProDva).toBe(true);
+    expect(state.gameConfigValues?.limitKaret).toBe('AKTUALNI_ZIVOTY');
+  });
+
+  it('sendGameConfigChange odešle zprávu zmenaKonfigurace s JSONem', () => {
+    sendGameConfigChange(socket, 'limitKaret', 'MAX_ZIVOTY');
+
+    expect(socket.send).toHaveBeenCalledWith('zmenaKonfigurace:{"klic":"limitKaret","hodnota":"MAX_ZIVOTY"}');
   });
 });

@@ -6,6 +6,14 @@
     "color_cervene": "Hearts",
     "color_zaludy": "Acorns",
     "status_choosing_color": "{{name}} is choosing a suit...",
-    "status_chosen_color": "{{name}} chose suit: {{color}}"
+    "status_chosen_color": "{{name}} chose suit: {{color}}",
+    "config": {
+      "section_rules": "Custom rules",
+      "cervena_za_ctyri_nazev": "Draw 4 cards on Heart Seven",
+      "cervena_za_ctyri_popis": "If disabled, players only draw 2 cards on the Heart Seven.",
+      "pocet_karet_nazev": "Starting cards count",
+      "pocet_karet_popis": "Number of cards dealt to each player at the start.",
+      "unit_cards": "cards"
+    }
   }
 }

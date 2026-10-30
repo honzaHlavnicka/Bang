@@ -75,6 +75,14 @@ public interface Hra {
     @PovolenePluginu
     public HerniPravidla getHerniPravidla();
     
+    /**
+     * Vrátí aktuální konfiguraci pravidel hry.
+     * @return konfigurace hry nebo null
+     */
+    @PovolenePluginu
+    default public cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace getKonfigurace() {
+        return null;
+    }
 
 
     /**

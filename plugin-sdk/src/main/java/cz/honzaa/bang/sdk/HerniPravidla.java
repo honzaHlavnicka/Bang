@@ -200,4 +200,22 @@ public interface HerniPravidla {
     default public boolean podporujeBoty() {
         return false;
     }
+
+    /**
+     * Vrátí schéma konfigurace pravidel pro tuto hru, které si admin může před startem v lobby přizpůsobit.
+     * Výchozí implementace vrací null (hra nemá volitelná pravidla).
+     * @return schéma konfigurace nebo null
+     */
+    @PovolenePluginu
+    default public cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema getKonfiguracniSchema() {
+        return null;
+    }
+
+    /**
+     * Aplikuje konfiguraci zvolenou adminem. Volá se před zahájením hry a kdykoliv admin hodnotu změní.
+     * @param konfigurace naplněná konfigurace hry
+     */
+    @PovolenePluginu
+    default public void aplikujKonfiguraci(cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace konfigurace) {
+    }
 }

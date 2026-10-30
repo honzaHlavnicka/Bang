@@ -6,6 +6,14 @@
     "color_cervene": "Červené",
     "color_zaludy": "Žaludy",
     "status_choosing_color": "{{name}} vybírá barvu...",
-    "status_chosen_color": "{{name}} si vybral barvu: {{color}}"
+    "status_chosen_color": "{{name}} si vybral barvu: {{color}}",
+    "config": {
+      "section_rules": "Vlastní pravidla",
+      "cervena_za_ctyri_nazev": "Lízání 4 karet na červenou sedmu",
+      "cervena_za_ctyri_popis": "Pokud je vypnuto, na červenou sedmu se lížou pouze 2 karty.",
+      "pocet_karet_nazev": "Počet karet na začátku",
+      "pocet_karet_popis": "Kolik karet dostane každý hráč při rozdávání.",
+      "unit_cards": "karty"
+    }
   }
 }

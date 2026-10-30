@@ -1,5 +1,5 @@
 import toast from "react-hot-toast";
-import { type CardType, type GameStateType, gameStateDefault } from "./GameContext";
+import { type CardType, type GameStateType, gameStateDefault, type GameConfigSchema, type ConfigValue } from "./GameContext";
 import { type DialogState } from "./DialogContext";
 import type { RefObject } from "react";
 import i18n, { t } from "i18next";
@@ -15,13 +15,13 @@ export function translateServerText(text: string): string {
     const raw = text.substring(1);
     const colonIndex = raw.indexOf(":");
     let key = raw;
-    const processedParams: Record<string, any> = {};
+    const processedParams: Record<string, unknown> = {};
 
     if (colonIndex !== -1) {
         key = raw.substring(0, colonIndex);
         const jsonStr = raw.substring(colonIndex + 1);
         try {
-            const params = JSON.parse(jsonStr) as Record<string, any>;
+            const params = JSON.parse(jsonStr) as Record<string, unknown>;
             for (const [k, v] of Object.entries(params)) {
                 if (typeof v === "string" && v.startsWith("$")) {
                     processedParams[k] = translateServerText(v);
@@ -34,10 +34,14 @@ export function translateServerText(text: string): string {
         }
     }
 
-    if ((i18n.exists as any)(key, { ns: 'plugin' })) {
-        return (i18n.t as any)(key, { ns: 'plugin', ...processedParams });
+    type I18nTranslateFn = (k: string, opt?: Record<string, unknown>) => string;
+    const existsFn = i18n.exists as unknown as (k: string, opt?: Record<string, unknown>) => boolean;
+    const tFn = i18n.t as unknown as I18nTranslateFn;
+
+    if (existsFn(key, { ns: 'plugin' })) {
+        return tFn(key, { ns: 'plugin', ...processedParams });
     }
-    return (i18n.t as any)(key, { ...processedParams, defaultValue: key });
+    return tFn(key, { ...processedParams, defaultValue: key });
 }
 
 
@@ -89,6 +93,56 @@ export function handleGameMessage(
                 console.log("Překlady pluginu načteny pro jazyk:", currentLang, json);
             } catch (error) {
                 console.error("Chyba při zpracování překladů ze serveru:", error, payload);
+            }
+            break;
+        }
+        case "konfiguraceSchema": {
+            try {
+                const schema = JSON.parse(payload) as GameConfigSchema;
+                const initialValues: Record<string, ConfigValue> = {};
+                if (schema.sekce) {
+                    for (const sec of schema.sekce) {
+                        for (const item of sec.polozky || []) {
+                            const val = item.hodnota !== undefined
+                                ? item.hodnota
+                                : (item.aktualniHodnota !== undefined
+                                    ? item.aktualniHodnota
+                                    : (item.vychozi !== undefined
+                                        ? item.vychozi
+                                        : item.vychoziHodnota));
+                            if (val !== undefined) {
+                                initialValues[item.id] = val;
+                            }
+                        }
+                    }
+                }
+                setGameState(prev => ({
+                    ...prev,
+                    gameConfigSchema: schema,
+                    gameConfigValues: {
+                        ...initialValues,
+                        ...(prev.gameConfigValues || {})
+                    }
+                }));
+            } catch (error) {
+                console.error("Chyba při zpracování konfiguraceSchema ze serveru:", error, payload);
+            }
+            break;
+        }
+        case "zmenaKonfigurace": {
+            try {
+                const update = JSON.parse(payload) as { klic: string; hodnota: ConfigValue };
+                if (update.klic) {
+                    setGameState(prev => ({
+                        ...prev,
+                        gameConfigValues: {
+                            ...(prev.gameConfigValues || {}),
+                            [update.klic]: update.hodnota
+                        }
+                    }));
+                }
+            } catch (error) {
+                console.error("Chyba při zpracování zmenaKonfigurace ze serveru:", error, payload);
             }
             break;
         }
@@ -1039,5 +1093,12 @@ export function kickPlayer(ws: WebSocket | null, playerId: number) {
     if (ws !== null) {
         posthog.capture('player_kicked', { kicked_player_id: playerId });
         ws.send("vyhodHrace:" + playerId);
+    }
+}
+
+export function sendGameConfigChange(ws: WebSocket | null, key: string, value: ConfigValue) {
+    if (ws !== null && ws.readyState === WebSocket.OPEN) {
+        posthog.capture('game_config_changed', { config_key: key, config_value: value });
+        ws.send("zmenaKonfigurace:" + JSON.stringify({ klic: key, hodnota: value }));
     }
 }

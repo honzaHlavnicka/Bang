@@ -44,6 +44,18 @@
     },
     "button": {
       "sid_ketchum": "Odhodit dvě karty za život"
+    },
+    "config": {
+      "section_rules": "Vlastní pravidla hry",
+      "beer_for_two_title": "Pivo pro 2 hráče",
+      "beer_for_two_desc": "Léčení pivem funguje i v závěrečném duelu posledních dvou hráčů.",
+      "hand_limit_title": "Limit karet v ruce",
+      "hand_limit_desc": "Maximální povolený počet karet na konci tahu.",
+      "hand_limit_current_lives": "Podle aktuálních životů (standard)",
+      "hand_limit_max_lives": "Podle maximálních životů",
+      "hand_limit_no_limit": "Bez limitu karet",
+      "quick_game_title": "Rychlá hra",
+      "quick_game_desc": "Všichni hráči začínají s o 1 život méně pro rychlejší partii."
     }
   }
 }

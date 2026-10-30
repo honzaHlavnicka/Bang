@@ -39,6 +39,10 @@ import cz.honzaa.bang.pluginy.bang.zbrane.Volcanic;
 import cz.honzaa.bang.pluginy.bang.zbrane.Winchester;
 import cz.honzaa.bang.pluginy.bang.zbrane.Zbran;
 import cz.honzaa.bang.sdk.HerniPravidla;
+import cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace;
+import cz.honzaa.bang.sdk.konfigurace.KonfiguracniPolozka;
+import cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema;
+import cz.honzaa.bang.sdk.konfigurace.KonfiguracniSekce;
 
 
 import cz.honzaa.bang.sdk.Balicek;
@@ -66,23 +70,60 @@ import java.util.function.Consumer;
  */
 public class PravidlaBangu implements HerniPravidla{
     private final Hra hra;
-    private final boolean PIVO_FUNGUJE_VZDY;
-    private final boolean JE_OMEZENY_POCET_KARET;
+    private boolean pivoFungujeVzdy;
+    private String limitKaret;
+    private boolean rychlaHra = false;
     private boolean uzZahralBang = false;
     private boolean hraSkoncila = false;
-
-
 
     public PravidlaBangu(Hra hra, boolean jeVariantaBezLimituNaPivaAKarty) {
         this.hra = hra;
         
-        if(jeVariantaBezLimituNaPivaAKarty){
-            JE_OMEZENY_POCET_KARET = false;
-            PIVO_FUNGUJE_VZDY = true;
-        }else{
-            JE_OMEZENY_POCET_KARET = true;
-            PIVO_FUNGUJE_VZDY = false;
+        if (jeVariantaBezLimituNaPivaAKarty) {
+            this.limitKaret = "BEZ_LIMITU";
+            this.pivoFungujeVzdy = true;
+        } else {
+            this.limitKaret = "AKTUALNI_ZIVOTY";
+            this.pivoFungujeVzdy = false;
         }
+    }
+
+    @Override
+    public KonfiguracniSchema getKonfiguracniSchema() {
+        KonfiguracniSchema schema = new KonfiguracniSchema();
+        KonfiguracniSekce sekce = new KonfiguracniSekce("pravidla", "$bang.config.section_rules");
+
+        sekce.polozka(
+            KonfiguracniPolozka.bool("pivoProDva", "$bang.config.beer_for_two_title")
+                .popis("$bang.config.beer_for_two_desc")
+                .vychozi(this.pivoFungujeVzdy)
+        );
+
+        sekce.polozka(
+            KonfiguracniPolozka.vyber("limitKaret", "$bang.config.hand_limit_title")
+                .popis("$bang.config.hand_limit_desc")
+                .moznost("AKTUALNI_ZIVOTY", "$bang.config.hand_limit_current_lives")
+                .moznost("MAX_ZIVOTY", "$bang.config.hand_limit_max_lives")
+                .moznost("BEZ_LIMITU", "$bang.config.hand_limit_no_limit")
+                .vychozi(this.limitKaret)
+        );
+
+        sekce.polozka(
+            KonfiguracniPolozka.bool("rychlaHra", "$bang.config.quick_game_title")
+                .popis("$bang.config.quick_game_desc")
+                .vychozi(this.rychlaHra)
+        );
+
+        schema.pridejSekci(sekce);
+        return schema;
+    }
+
+    @Override
+    public void aplikujKonfiguraci(HerniKonfigurace config) {
+        if (config == null) return;
+        this.pivoFungujeVzdy = config.getBoolean("pivoProDva", this.pivoFungujeVzdy);
+        this.limitKaret = config.getString("limitKaret", this.limitKaret);
+        this.rychlaHra = config.getBoolean("rychlaHra", this.rychlaHra);
     }
     
     @Override
@@ -261,12 +302,21 @@ public class PravidlaBangu implements HerniPravidla{
 
     @Override
     public boolean hracChceUkoncitTah(Hrac kdo) {
-        if (kdo.getKarty().size() > kdo.getMaximumZivotu() && JE_OMEZENY_POCET_KARET) {
+        int maxKaret = Integer.MAX_VALUE;
+        if ("AKTUALNI_ZIVOTY".equals(limitKaret)) {
+            maxKaret = kdo.getZivoty() > 0 ? kdo.getZivoty() : kdo.getMaximumZivotu();
+        } else if ("MAX_ZIVOTY".equals(limitKaret)) {
+            maxKaret = kdo.getMaximumZivotu();
+        } else if ("BEZ_LIMITU".equals(limitKaret)) {
+            maxKaret = Integer.MAX_VALUE;
+        }
+
+        if (kdo.getKarty().size() > maxKaret) {
             hra.getKomunikator().posliRychleOznameni("$bang.notification.too_many_cards", kdo);
             return false;
         }
         
-        if(kdo.jeNaTahu()){
+        if (kdo.jeNaTahu()) {
             kdo.konecTahu();
             uzZahralBang = false;
             return true;
@@ -373,18 +423,21 @@ public class PravidlaBangu implements HerniPravidla{
 
     @Override
     public void pripravitHrace(Hrac hrac) {
-        if (hrac.getRole() != Role.SERIF) {
-            hrac.setMaximumZivotu(hrac.getPostava().getMaximumZivotu());
-        } else {
+        int maxZivotu = hrac.getPostava().getMaximumZivotu();
+        if (hrac.getRole() == Role.SERIF) {
             hra.getKomunikator().posliVsem("noveJmeno:" + hrac.getId() + ",✪ " + hrac.getJmeno() );
-            hrac.setMaximumZivotu(hrac.getPostava().getMaximumZivotu() + 1);
+            maxZivotu += 1;
         }
+        if (rychlaHra && maxZivotu > 1) {
+            maxZivotu -= 1;
+        }
+        hrac.setMaximumZivotu(maxZivotu);
         
-        for (int i = 0; i < hrac.getMaximumZivotu(); i++) {
+        for (int i = 0; i < maxZivotu; i++) {
             hrac.lizni();
         }
         
-        hrac.setZivoty(hrac.getMaximumZivotu());
+        hrac.setZivoty(maxZivotu);
     }
 
     @Override
@@ -546,11 +599,19 @@ public class PravidlaBangu implements HerniPravidla{
     
     
     public boolean fungujePivoVzdy() {
-        return PIVO_FUNGUJE_VZDY;
+        return pivoFungujeVzdy;
     }
 
     public boolean jeOmezenyPocetKaret() {
-        return JE_OMEZENY_POCET_KARET;
+        return !"BEZ_LIMITU".equals(limitKaret);
+    }
+
+    public String getLimitKaret() {
+        return limitKaret;
+    }
+
+    public boolean isRychlaHra() {
+        return rychlaHra;
     }
     
     public void setUzZahralBang(boolean uzZahralBang) {

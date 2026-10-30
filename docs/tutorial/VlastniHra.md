@@ -28,6 +28,10 @@ Dokumentace všech tříd a metod, které můžete použít je dostupná na [ban
 
 4.  **Do `HerniPlugin` přidejte `HerniPravidla`.**
     * Tento soubor definuje **logiku hry**, omezuje akce hráčů a určuje, co se jim zobrazuje.
+    * **Volitelná pravidla před hrou:** Pokud chcete umožnit správci hry měnit pravidla před startem (např. časový limit, speciální mechaniky), přepište v `HerniPravidla` metody:
+      - `getKonfiguracniSchema()` – vrátí `KonfiguracniSchema` se sekcemi a položkami (`BOOLEAN`, `SELECT`, `NUMBER`, `TEXT`).
+      - `aplikujKonfiguraci(HerniKonfigurace)` – zavolá se při každé změně volby adminem a při startu hry.
+      - Kompletní průvodce a příklady najdete v [docs/protocol/konfigurace.md](../protocol/konfigurace.md).
 
 5.  **Vytvořte si karty.**
     * Vytvořte třídy, které budou dědit z abstraktní třídy **`Karta`**.

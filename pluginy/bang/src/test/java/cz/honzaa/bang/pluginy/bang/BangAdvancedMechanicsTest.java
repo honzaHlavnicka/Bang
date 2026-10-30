@@ -3,9 +3,12 @@ package cz.honzaa.bang.pluginy.bang;
 import cz.honzaa.bang.pluginy.bang.karty.Hokynarstvi;
 import cz.honzaa.bang.pluginy.bang.karty.Indiani;
 import cz.honzaa.bang.pluginy.bang.karty.Kulomet;
+import cz.honzaa.bang.pluginy.bang.karty.Pivo;
 import cz.honzaa.bang.pluginy.bang.karty.Vezeni;
 import cz.honzaa.bang.pluginy.bang.postavy.*;
 import cz.honzaa.bang.sdk.*;
+import cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace;
+import cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -265,5 +268,100 @@ public class BangAdvancedMechanicsTest {
         assertTrue(kartyHrace.contains(k1));
         verify(komunikator).posliNovouKartu(hrac1, k1);
         verify(komunikator).posliZmenuPoctuKaret(hrac1);
+    }
+
+    @Test
+    @DisplayName("PravidlaBangu poskytují platné konfigurační schéma")
+    public void testKonfiguracniSchema() {
+        KonfiguracniSchema schema = pravidla.getKonfiguracniSchema();
+        assertNotNull(schema);
+        assertNotNull(schema.getPolozka("pivoProDva"));
+        assertNotNull(schema.getPolozka("limitKaret"));
+        assertNotNull(schema.getPolozka("rychlaHra"));
+        assertEquals(Boolean.FALSE, schema.getPolozka("pivoProDva").getVychoziHodnota());
+        assertEquals("AKTUALNI_ZIVOTY", schema.getPolozka("limitKaret").getVychoziHodnota());
+    }
+
+    @Test
+    @DisplayName("Pivo pro dva hráče funguje podle konfigurace")
+    public void testPivoProDvaKonfigurace() {
+        Hrac h1 = Mockito.mock(Hrac.class);
+        Hrac h2 = Mockito.mock(Hrac.class);
+        when(hra.getHrajiciHraci()).thenReturn(List.of(h1, h2));
+
+        Pivo pivo = new Pivo(hra, lizaciBalicek);
+
+        // 1. Výchozí konfigurace (pivoProDva = false) -> pivo ve 2 hráčích neléčí
+        assertTrue(pivo.odehrat(h1));
+        verify(h1, never()).pridejZivot();
+        verify(komunikator).posliRychleOznameniVsem(eq("$bang.notification.beer_does_not_work"), isNull());
+
+        // 2. Zapnutí konfigurace pivoProDva = true
+        HerniKonfigurace config = new HerniKonfigurace();
+        config.set("pivoProDva", true);
+        pravidla.aplikujKonfiguraci(config);
+
+        assertTrue(pravidla.fungujePivoVzdy());
+        assertTrue(pivo.odehrat(h1));
+        verify(h1, times(1)).pridejZivot();
+    }
+
+    @Test
+    @DisplayName("Limit karet v ruce reaguje na konfiguraci AKTUALNI_ZIVOTY, MAX_ZIVOTY a BEZ_LIMITU")
+    public void testLimitKaretKonfigurace() {
+        Hrac hrac = Mockito.mock(Hrac.class);
+        when(hrac.jeNaTahu()).thenReturn(true);
+        when(hrac.getZivoty()).thenReturn(2);
+        when(hrac.getMaximumZivotu()).thenReturn(4);
+
+        List<Karta> triKarty = new ArrayList<>(List.of(new DummyKarta(), new DummyKarta(), new DummyKarta()));
+        when(hrac.getKarty()).thenReturn(triKarty);
+
+        // 1. AKTUALNI_ZIVOTY: 3 karty > 2 aktuální životy -> nelze ukončit tah
+        HerniKonfigurace configAktualni = new HerniKonfigurace();
+        configAktualni.set("limitKaret", "AKTUALNI_ZIVOTY");
+        pravidla.aplikujKonfiguraci(configAktualni);
+
+        assertFalse(pravidla.hracChceUkoncitTah(hrac));
+        verify(komunikator, atLeastOnce()).posliRychleOznameni(eq("$bang.notification.too_many_cards"), eq(hrac));
+
+        // 2. MAX_ZIVOTY: 3 karty <= 4 max životy -> lze ukončit tah
+        HerniKonfigurace configMax = new HerniKonfigurace();
+        configMax.set("limitKaret", "MAX_ZIVOTY");
+        pravidla.aplikujKonfiguraci(configMax);
+
+        assertTrue(pravidla.hracChceUkoncitTah(hrac));
+        verify(hrac, atLeastOnce()).konecTahu();
+
+        // 3. BEZ_LIMITU: hráč může mít i 10 karet
+        HerniKonfigurace configBezLimitu = new HerniKonfigurace();
+        configBezLimitu.set("limitKaret", "BEZ_LIMITU");
+        pravidla.aplikujKonfiguraci(configBezLimitu);
+
+        List<Karta> desetKaret = new ArrayList<>();
+        for (int i = 0; i < 10; i++) desetKaret.add(new DummyKarta());
+        when(hrac.getKarty()).thenReturn(desetKaret);
+
+        assertTrue(pravidla.hracChceUkoncitTah(hrac));
+    }
+
+    @Test
+    @DisplayName("Rychlá hra sníží maximální životy hráčů o 1")
+    public void testRychlaHraKonfigurace() {
+        Hrac hrac = Mockito.mock(Hrac.class);
+        Postava postava = Mockito.mock(Postava.class);
+        when(postava.getMaximumZivotu()).thenReturn(4);
+        when(hrac.getPostava()).thenReturn(postava);
+        when(hrac.getRole()).thenReturn(Role.BANDITA);
+
+        HerniKonfigurace config = new HerniKonfigurace();
+        config.set("rychlaHra", true);
+        pravidla.aplikujKonfiguraci(config);
+
+        pravidla.pripravitHrace(hrac);
+
+        // Bandita s normálně 4 životy má v rychlé hře 3 životy
+        verify(hrac).setMaximumZivotu(3);
+        verify(hrac).setZivoty(3);
     }
 }

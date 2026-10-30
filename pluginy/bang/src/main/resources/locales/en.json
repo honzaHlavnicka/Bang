@@ -44,6 +44,18 @@
     },
     "button": {
       "sid_ketchum": "Discard two cards for 1 life"
+    },
+    "config": {
+      "section_rules": "Custom game rules",
+      "beer_for_two_title": "Beer for 2 players",
+      "beer_for_two_desc": "Beer healing also works in the final duel between the last two players.",
+      "hand_limit_title": "Hand card limit",
+      "hand_limit_desc": "Maximum number of cards allowed at the end of a turn.",
+      "hand_limit_current_lives": "According to current lives (standard)",
+      "hand_limit_max_lives": "According to maximum lives",
+      "hand_limit_no_limit": "No card limit",
+      "quick_game_title": "Quick game",
+      "quick_game_desc": "All players start with 1 fewer life for a faster game."
     }
   }
 }

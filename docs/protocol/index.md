@@ -204,6 +204,21 @@ nahradHru:1
 
 ---
 
+##### `zmenaKonfigurace:<json>`
+Změna volitelného pravidla hry (homerule) před zahájením hry (pouze administrátor hry).
+
+**Payload:** JSON objekt `{"klic": string, "hodnota": any}`
+
+**Příklad:**
+```
+zmenaKonfigurace:{"klic":"pivoProDva","hodnota":true}
+zmenaKonfigurace:{"klic":"limitKaret","hodnota":"BEZ_LIMITU"}
+```
+
+**Odpověď serveru:** Server ověří roli administrátora a validitu hodnoty. Všem hráčům rozešle `zmenaKonfigurace:{"klic":"...","hodnota":...}`. Podrobný popis viz [konfigurace.md](konfigurace.md).
+
+---
+
 ##### `nactiPreklady` / `nactiPreklady:<jazyk>`
 Požadavek na stažení lokalizačních řetězců daného herního pluginu pro zvolený jazyk.
 
@@ -548,6 +563,30 @@ Sada lokalizačních řetězců daného herního pluginu pro aktuální jazyk kl
 **Příklad:**
 ```
 preklady:{"karta.bang":"Bang!","popis.bang":"Vystřelí na jiného hráče."}
+```
+
+---
+
+##### `konfiguraceSchema:<json>`
+Schéma volitelných pravidel hry a jejich výchozí/aktuální hodnoty. Server zprávu odesílá při vytvoření hry i při připojení hráče do lobby.
+
+**Payload:** JSON objekt se sekcemi a položkami konfigurace (typy `BOOLEAN`, `SELECT`, `NUMBER`, `MULTI_SELECT`, `TEXT`)
+
+**Příklad:**
+```
+konfiguraceSchema:{"sekce":[{"id":"pravidla","nazev":"Pravidla hry","polozky":[{"id":"pivoProDva","typ":"BOOLEAN","nazev":"Pivo pro 2 hráče","vychoziHodnota":false,"aktualniHodnota":false}]}]}
+```
+
+---
+
+##### `zmenaKonfigurace:<json>`
+Oznámení všem připojeným klientům o změně hodnoty konfiguračního pravidla provedené administrátorem v lobby.
+
+**Payload:** JSON objekt `{"klic": string, "hodnota": any}`
+
+**Příklad:**
+```
+zmenaKonfigurace:{"klic":"pivoProDva","hodnota":true}
 ```
 
 ---

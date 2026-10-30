@@ -17,6 +17,39 @@ export type CustomUIButton = {
     disabled: boolean;
 }
 
+export type ConfigValue = string | number | boolean | string[];
+
+export type ConfigOption = {
+    hodnota: string;
+    nazev: string;
+};
+
+export type GameConfigItem = {
+    id: string;
+    typ: "BOOLEAN" | "SELECT" | "NUMBER" | "MULTI_SELECT" | "TEXT";
+    nazev: string;
+    popis?: string;
+    vychozi?: ConfigValue;
+    hodnota?: ConfigValue;
+    vychoziHodnota?: ConfigValue;
+    aktualniHodnota?: ConfigValue;
+    moznosti?: ConfigOption[];
+    min?: number;
+    max?: number;
+    krok?: number;
+    jednotka?: string;
+};
+
+export type GameConfigSection = {
+    id: string;
+    nazev: string;
+    polozky: GameConfigItem[];
+};
+
+export type GameConfigSchema = {
+    sekce: GameConfigSection[];
+};
+
 export type Player = {
     id: number;
     name: string;
@@ -48,6 +81,9 @@ export type GameStateType = {
     inPlayCards: Array<CardType>;
     playerId: number| null;
     isAdmin?: boolean;
+
+    gameConfigSchema?: GameConfigSchema | null;
+    gameConfigValues?: Record<string, ConfigValue>;
 
 
 
@@ -86,6 +122,8 @@ export const gameStateDefault: GameStateType = {
     allowedUIElements: ["ZIVOTY","UKONCENI_TAHU","POSTAVA","ROLE","VYLOZENE_KARTY","ODHAZOVACI_BALICEK","DOBIRACI_BALICEK"],
     customUIButtons: [],
     isTokenValid: false,
+    gameConfigSchema: null,
+    gameConfigValues: {},
 };
 
 export const GameContext = createContext<{
@@ -106,6 +144,7 @@ export const GameContext = createContext<{
     clickUIButton: (buttonId:number) => void;
     startNewGameAndDeleteThisOne: () => void;
     kickPlayer: (playerId: number) => void;
+    setGameConfigValue: (key: string, value: ConfigValue) => void;
 
 } | null>(null);
 

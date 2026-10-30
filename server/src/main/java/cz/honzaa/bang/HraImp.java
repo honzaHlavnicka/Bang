@@ -49,6 +49,7 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
     private SpravceTahuImp spravceTahu;
     private HerniPravidla herniPravidla;
     private HerniPlugin plugin;
+    private cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace herniKonfigurace;
     private String vrchniObrazekZadniStrany;
 
     public HerniPlugin getPlugin() {
@@ -73,6 +74,12 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
     @PovolenePluginu
     public SpravceTahu getSpravceTahu() {
         return spravceTahu;
+    }
+
+    @Override
+    @PovolenePluginu
+    public cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace getKonfigurace() {
+        return herniKonfigurace;
     }
       
     
@@ -118,6 +125,15 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
         HraImp hra = new HraImp(komunikator);
         hra.plugin = SpravceHernichPravidel.getPlugin(typHry);
         hra.herniPravidla = SpravceHernichPravidel.vytvorHerniPravidla(typHry, hra);
+        
+        cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema schema = hra.herniPravidla.getKonfiguracniSchema();
+        if (schema != null) {
+            hra.herniKonfigurace = schema.vytvorVychoziKonfiguraci();
+            hra.herniPravidla.aplikujKonfiguraci(hra.herniKonfigurace);
+        } else {
+            hra.herniKonfigurace = new cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace();
+        }
+
         hra.herniPravidla.pripravBalicek(hra.balicek);
         hra.herniPravidla.pripravBalicekPostav(hra.balicekPostav);
         return hra;
@@ -225,6 +241,9 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
             }
 
             spravceTahu = new SpravceTahuImp(hraci);
+            if (herniPravidla != null && herniKonfigurace != null) {
+                herniPravidla.aplikujKonfiguraci(herniKonfigurace);
+            }
             herniPravidla.poSpusteniHry();
             
             komunikator.posliZahajeniHry();

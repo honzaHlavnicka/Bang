@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { GameContext, gameStateDefault } from "./GameContext";
 import type { GameStateType } from "./GameContext";
-import { handleGameMessage, connectToGame, changePlayerName, chooseCharacter, createGame, startGame, playCard, drawCard, returnToGame, endTurn, fireCard, putCardInPlay, putCardInPlayOnPlayer, clickUIButton, startNewGameAndDeleteThisOne, kickPlayer } from "./gameActions";
+import { handleGameMessage, connectToGame, changePlayerName, chooseCharacter, createGame, startGame, playCard, drawCard, returnToGame, endTurn, fireCard, putCardInPlay, putCardInPlayOnPlayer, clickUIButton, startNewGameAndDeleteThisOne, kickPlayer, sendGameConfigChange } from "./gameActions";
 import toast from "react-hot-toast";
 import { useDialog } from "./DialogContext";
 import { notify } from "./notify";
@@ -333,7 +333,19 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             putCardInPlayOnPlayer: (cardId, playerId) => isMock ? mockActions.putCardInPlayOnPlayer(cardId, playerId) : putCardInPlayOnPlayer(ws, cardId, playerId),
             clickUIButton: (buttonId) => isMock ? mockActions.clickUIButton(buttonId) : clickUIButton(ws, buttonId),
             startNewGameAndDeleteThisOne: () => isMock ? mockActions.startNewGameAndDeleteThisOne() : startNewGameAndDeleteThisOne(ws, openDialog, gameState),
-            kickPlayer: (playerId) => { if (!isMock) kickPlayer(ws, playerId); }
+            kickPlayer: (playerId) => { if (!isMock) kickPlayer(ws, playerId); },
+            setGameConfigValue: (key, value) => {
+                setGameState(prev => ({
+                    ...prev,
+                    gameConfigValues: {
+                        ...(prev.gameConfigValues || {}),
+                        [key]: value
+                    }
+                }));
+                if (!isMock) {
+                    sendGameConfigChange(ws, key, value);
+                }
+            }
         }}>
             {children}
         </GameContext.Provider>

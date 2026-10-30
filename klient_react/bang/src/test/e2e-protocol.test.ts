@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawn, type ChildProcess } from 'child_process';
 import WebSocket from 'ws';
 import path from 'path';
-import { handleGameMessage, createGame, connectToGame, startGame } from '../modules/gameActions';
+import { handleGameMessage, createGame, connectToGame, startGame, sendGameConfigChange } from '../modules/gameActions';
 import { gameStateDefault, type GameStateType } from '../modules/GameContext';
 
 const TEST_PORT = 22216;
@@ -27,7 +27,7 @@ describe('E2E Full-Stack Protocol Integration (Java Server + React Logic)', () =
     serverProcess.stdout?.on('data', () => {
       // ignore
     });
-    serverProcess.stderr?.on('data', (_data) => {
+    serverProcess.stderr?.on('data', () => {
       // ignore
     });
 
@@ -159,6 +159,29 @@ describe('E2E Full-Stack Protocol Integration (Java Server + React Logic)', () =
     const playerNames1 = state1.players?.map((p) => p.name);
     expect(playerNames1).toContain('HostHrac');
     expect(playerNames1).toContain('HostujiciHrac2');
+
+    // 2.5 Ověříme konfigurační schéma a změnu konfigurace v reálném čase
+    expect(state1.gameConfigSchema).toBeDefined();
+    expect(state2.gameConfigSchema).toBeDefined();
+
+    // Admin změní pivoProDva na true
+    sendGameConfigChange(ws1 as unknown as globalThis.WebSocket, 'pivoProDva', true);
+
+    await new Promise<void>((resolve, reject) => {
+      const check = setInterval(() => {
+        if (state1.gameConfigValues?.pivoProDva === true && state2.gameConfigValues?.pivoProDva === true) {
+          clearInterval(check);
+          resolve();
+        }
+      }, 50);
+      setTimeout(() => {
+        clearInterval(check);
+        reject(new Error('Změna konfigurace se v reálném čase nesynchronizovala do obou klientů'));
+      }, 5000);
+    });
+
+    expect(state1.gameConfigValues?.pivoProDva).toBe(true);
+    expect(state2.gameConfigValues?.pivoProDva).toBe(true);
 
     // 3. Klient 1 (admin) spustí hru
     startGame(ws1 as any);

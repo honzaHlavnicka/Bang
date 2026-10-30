@@ -126,6 +126,27 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
             if(message.startsWith("nactiHru")){
                 nactiHru(conn);
             }
+            if (message.startsWith("zmenaKonfigurace:")) {
+                if (!hrac.equals(getAdmin())) {
+                    posliChybu(hrac, Chyba.NEJSI_ADMIN_HRY);
+                    return;
+                }
+                if (hra.isZahajena()) {
+                    posliChybu(hrac, Chyba.HRA_UZ_ZAHAJENA);
+                    return;
+                }
+                try {
+                    String jsonStr = message.substring("zmenaKonfigurace:".length());
+                    JSONObject json = new JSONObject(jsonStr);
+                    String klic = json.getString("klic");
+                    Object hodnota = json.get("hodnota");
+                    zpracujZmenuKonfigurace(klic, hodnota);
+                } catch (Exception ex) {
+                    logger.error("Chyba při parsování zmenaKonfigurace: {}", message, ex);
+                    posliChybu(hrac, Chyba.CHYBA_PROTOKOLU);
+                }
+                return;
+            }
             if(message.startsWith("chat:")){
                 String text = message.replace("chat:", "").replace("\n", " ").replace("\r", " ");
                 posliVsem("chat:" + text + " [od: "+hrac.getJmeno()+"]");
@@ -458,6 +479,38 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
     
     public void nactiHru(WebSocket conn){
         hra.nactiHru(conn,hraciPodleWebsocketu.get(conn));
+        posliKonfiguracniSchema(conn);
+    }
+
+    public void posliKonfiguracniSchema(WebSocket conn) {
+        if (conn != null && conn.isOpen() && hra.getHerniPravidla() != null) {
+            cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema schema = hra.getHerniPravidla().getKonfiguracniSchema();
+            if (schema != null) {
+                conn.send("konfiguraceSchema:" + schema.toJSON(hra.getKonfigurace()));
+            }
+        }
+    }
+
+    public synchronized void zpracujZmenuKonfigurace(String klic, Object hodnota) {
+        if (hra.getHerniPravidla() == null) return;
+        cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema schema = hra.getHerniPravidla().getKonfiguracniSchema();
+        if (schema == null) return;
+
+        if (!schema.validuj(klic, hodnota)) {
+            logger.warn("Neplatná hodnota konfigurace pro klíč {}: {}", klic, hodnota);
+            return;
+        }
+
+        cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace config = hra.getKonfigurace();
+        if (config != null) {
+            config.set(klic, hodnota);
+            hra.getHerniPravidla().aplikujKonfiguraci(config);
+
+            JSONObject update = new JSONObject();
+            update.put("klic", klic);
+            update.put("hodnota", hodnota);
+            posliVsem("zmenaKonfigurace:" + update.toString());
+        }
     }
     
     public boolean jeHracPripojen(HracImp hrac) {

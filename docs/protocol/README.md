@@ -25,6 +25,16 @@ Detailní dokumentace fáze před hrou:
 
 **Kdy použít:** Při implementaci lobby systému a připojování hráčů.
 
+### [konfigurace.md](konfigurace.md)
+Dokumentace konfiguračního systému před hrou:
+- Architektura a princip fungování schémat
+- Podporované typy položek (`BOOLEAN`, `SELECT`, `NUMBER`, `MULTI_SELECT`, `TEXT`)
+- Protokolové zprávy `konfiguraceSchema` a `zmenaKonfigurace`
+- Návod pro implementaci v herním pluginu (Java Plugin SDK)
+- Zpracování na frontendu a podpora živých aktualizací
+
+**Kdy použít:** Při vytváření volitelných pravidel v pluginech nebo při úpravě lobby rozhraní.
+
 ### [behem-hry.md](behem-hry.md)
 Detailní dokumentace herní fáze:
 - Struktura tahu hráče

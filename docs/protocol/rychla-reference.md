@@ -25,6 +25,7 @@ Zprávy mají dva formáty:
 | `pridejBota` / `pridejBota:<jmeno>` | volitelný text | Přidání bota do lobby (admin hry) |
 | `vyhodHrace:<idHrace>` | číslo | Vyhození hráče z lobby (admin hry) |
 | `nahradHru:<typHry>` | číslo | Změna typu hry v lobby (admin hry) |
+| `zmenaKonfigurace:<json>` | JSON | Změna volitelného pravidla hry (admin hry) |
 | `nactiPreklady:<jazyk>` | text | Načtení lokalizace herního pluginu |
 | `zahajeniHry` | - | Zahájení hry (admin hry) |
 | `nactiHru` | - | Načtení aktuálního stavu hry |
@@ -75,6 +76,8 @@ Zprávy mají dva formáty:
 | `nahradHru:<id>,<jmeno>` | číslo,text | Pozvánka do nové hry (admin změnil typ hry) |
 | `nahradHruBezPtani:<id>,<jmeno>` | číslo,text | Přesměrování admina do nové hry |
 | `preklady:<json>` | JSON | Lokalizační slovník herního pluginu |
+| `konfiguraceSchema:<json>` | JSON | Schéma a výchozí hodnoty pravidel hry |
+| `zmenaKonfigurace:<json>` | JSON | Aktualizovaná hodnota pravidla hry |
 | `povoleneUI:<json>` | JSON pole | Povolené UI prvky |
 | `setIdHry:<id>` | číslo | ID aktuální hry |
 | `serverDataHTML:<html>` | HTML | Data o serveru (admin) |
@@ -244,6 +247,47 @@ Zprávy mají dva formáty:
   "error": "$error.karta_nejde_zahrat",
   "kod": 4,
   "skupina": 3
+}
+```
+
+### konfiguraceSchema
+```json
+{
+  "sekce": [
+    {
+      "id": "pravidla",
+      "nazev": "Pravidla hry",
+      "polozky": [
+        {
+          "id": "pivoProDva",
+          "typ": "BOOLEAN",
+          "nazev": "Pivo pro 2 hráče",
+          "vychoziHodnota": false,
+          "aktualniHodnota": false
+        },
+        {
+          "id": "limitKaret",
+          "typ": "SELECT",
+          "nazev": "Limit karet v ruce",
+          "vychoziHodnota": "AKTUALNI_ZIVOTY",
+          "aktualniHodnota": "AKTUALNI_ZIVOTY",
+          "moznosti": [
+            {"hodnota": "AKTUALNI_ZIVOTY", "nazev": "Podle aktuálních životů"},
+            {"hodnota": "MAX_ZIVOTY", "nazev": "Podle maximálních životů"},
+            {"hodnota": "BEZ_LIMITU", "nazev": "Bez limitu karet"}
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### zmenaKonfigurace
+```json
+{
+  "klic": "pivoProDva",
+  "hodnota": true
 }
 ```
 

@@ -216,6 +216,11 @@ README.html
 .env.*.local
 !.env.example
 
+# Node dependencies and build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
 # Deployment script
 /doprodukce.sh
 

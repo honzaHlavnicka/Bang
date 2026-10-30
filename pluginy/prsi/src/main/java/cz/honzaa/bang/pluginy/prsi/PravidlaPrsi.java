@@ -17,6 +17,9 @@ import cz.honzaa.bang.sdk.HerniPravidla;
 import cz.honzaa.bang.sdk.Hra;
 import cz.honzaa.bang.sdk.Hrac;
 import cz.honzaa.bang.sdk.Karta;
+import cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace;
+import cz.honzaa.bang.sdk.konfigurace.KonfiguracniPolozka;
+import cz.honzaa.bang.sdk.konfigurace.KonfiguracniSchema;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,10 +31,46 @@ public class PravidlaPrsi implements HerniPravidla{
     private List<Hrac> poradiVyher = new ArrayList<>();  // Pořadí končících hráčů
     private boolean hraSkoncila = false;
 
+    private boolean cervenaZaCtyri = true;
+    private int pocetZacatecnichKaret = 4;
+
     public PravidlaPrsi(Hra hra) {
         this.hra = hra;
         pocetKaretNaLiznuti = 0;
     }
+
+    @Override
+    public KonfiguracniSchema getKonfiguracniSchema() {
+        return (new KonfiguracniSchema()).pridejSekci("pravidla", "$prsi.config.section_rules", s -> s
+                .polozka(KonfiguracniPolozka.bool("CERVENA_ZA_CTYRY", "$prsi.config.cervena_za_ctyri_nazev")
+                    .popis("$prsi.config.cervena_za_ctyri_popis")
+                    .vychozi(this.cervenaZaCtyri))
+                .polozka(KonfiguracniPolozka.cislo("POCET_KARET", "$prsi.config.pocet_karet_nazev")
+                    .popis("$prsi.config.pocet_karet_popis")
+                    .vychozi(this.pocetZacatecnichKaret)
+                    .jednotka("$prsi.config.unit_cards")
+                    .rozsah(4, 10, 1))
+        );
+    }
+
+    @Override
+    public void aplikujKonfiguraci(HerniKonfigurace konfigurace) {
+        if (konfigurace == null) {
+            return;
+        }
+        this.cervenaZaCtyri = konfigurace.getBoolean("CERVENA_ZA_CTYRY", this.cervenaZaCtyri);
+        this.pocetZacatecnichKaret = konfigurace.getInt("POCET_KARET", this.pocetZacatecnichKaret);
+    }
+
+    public boolean isCervenaZaCtyri() {
+        return cervenaZaCtyri;
+    }
+
+    public int getPocetZacatecnichKaret() {
+        return pocetZacatecnichKaret;
+    }
+    
+    
     
 
     @Override
@@ -116,9 +155,9 @@ public class PravidlaPrsi implements HerniPravidla{
     }
     
     public void zahranaSedmicka(boolean cervena){
-        if(cervena){
+        if (cervena && cervenaZaCtyri) {
             pocetKaretNaLiznuti += 4;
-        }else{
+        } else {
             pocetKaretNaLiznuti += 2;
         }
     }
@@ -168,10 +207,9 @@ public class PravidlaPrsi implements HerniPravidla{
     
     @Override
     public void pripravitHrace(Hrac hrac){
-        hrac.lizni();
-        hrac.lizni();
-        hrac.lizni();
-        hrac.lizni();
+        for (int i = 0; i < pocetZacatecnichKaret; i++) {
+            hrac.lizni();
+        }
     }
     
     /**
