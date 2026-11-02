@@ -9,6 +9,7 @@ import i18n from "../../i18n";
 
 import { usePostHog } from "@posthog/react";
 import DonateModal from "../components/DonateModal";
+import GameRating from "../components/GameRating";
 
 export default function AfterGamePage(){
     const {gameState, startNewGameAndDeleteThisOne} = useGame();
@@ -37,6 +38,9 @@ export default function AfterGamePage(){
                                 ) : null
                             )}
                         </ol>
+                        {import.meta.env.VITE_POSTHOG_RATING_SURVEY_SHOW !== 'false' && (
+                            <GameRating />
+                        )}
                         <div style={{textAlign:"center", display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap"}} >
                             <a 
                                 className={globalCSS.button} 

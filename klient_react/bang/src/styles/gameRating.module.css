@@ -1,0 +1,191 @@
+.ratingContainer {
+    margin: 20px 0 16px;
+    padding: 16px;
+    background-color: rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    text-align: center;
+    transition: all 0.2s ease-in-out;
+}
+
+:global(.darkMode) .ratingContainer {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.title {
+    margin: 0 0 12px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: inherit;
+}
+
+.starsRow {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.starBtn {
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    line-height: 0;
+    border-radius: 50%;
+    transition: transform 0.15s ease, filter 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.starBtn:hover:not(:disabled) {
+    transform: scale(1.18);
+}
+
+.starBtn:focus-visible {
+    outline: 2px solid #eab308;
+    outline-offset: 2px;
+}
+
+.starBtn:disabled {
+    cursor: default;
+}
+
+.starSvg {
+    width: clamp(34px, 8vw, 42px);
+    height: clamp(34px, 8vw, 42px);
+    transition: color 0.15s ease, filter 0.15s ease;
+}
+
+.starDark {
+    color: #854d0e;
+}
+
+:global(.darkMode) .starDark {
+    color: #a16207;
+}
+
+.starBright {
+    color: #facc15;
+    filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.65));
+}
+
+.feedbackSection {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: fadeIn 0.25s ease-out;
+}
+
+.feedbackLabel {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: inherit;
+}
+
+.textarea {
+    width: 100%;
+    max-width: 360px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #a8a29e;
+    background-color: rgba(255, 255, 255, 0.95);
+    color: #1c1917;
+    font-family: inherit;
+    font-size: 0.95rem;
+    resize: vertical;
+    min-height: 72px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textarea:focus {
+    outline: none;
+    border-color: #ca8a04;
+    box-shadow: 0 0 0 2px rgba(202, 138, 4, 0.3);
+}
+
+:global(.darkMode) .textarea {
+    background-color: #292524;
+    color: #f5f5f4;
+    border-color: #57534e;
+}
+
+:global(.darkMode) .textarea:focus {
+    border-color: #eab308;
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.3);
+}
+
+.feedbackActions {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.submitBtn {
+    padding: 8px 18px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.skipBtn {
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    color: inherit;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.skipBtn:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+:global(.darkMode) .skipBtn {
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+:global(.darkMode) .skipBtn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.thankYouMessage {
+    margin-top: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1c1917;
+    background-color: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    padding: 10px 16px;
+    border-radius: 8px;
+    display: inline-block;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    animation: fadeIn 0.25s ease-out;
+}
+
+:global(.darkMode) .thankYouMessage {
+    color: #fef08a;
+    background-color: rgba(0, 0, 0, 0.5);
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

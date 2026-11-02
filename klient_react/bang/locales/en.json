@@ -18,6 +18,13 @@
     "Správce hry": "Game Host",
     "Pouze pro čtení": "Read only",
     "Pravidla může měnit pouze správce hry.": "Only the game host can adjust the rules.",
+    "Jak se ti na serveru hrálo?": "How was your game experience?",
+    "Hodnocení: {{rating}} z 5 hvězdiček": "Rating: {{rating}} out of 5 stars",
+    "Co fungovalo a co ne? (dobrovolné)": "What worked and what didn't? (optional)",
+    "Napiš nám své postřehy nebo problémy, na které jsi narazil...": "Tell me what went well or any issues you encountered...",
+    "Odeslat zpětnou vazbu": "Send feedback",
+    "Přeskočit": "Skip",
+    "Děkujeme za zpětnou vazbu!": "Thank you for your feedback!",
     "Zrušit": "Cancel",
     "zrušit": "Cancel",
     "dialog": {

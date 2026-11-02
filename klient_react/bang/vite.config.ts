@@ -17,7 +17,7 @@ export default defineConfig({
               return 'dnd-kit';
             }
             if (id.includes('posthog')) {
-              return 'posthog';
+              return 'szn-provider';
             }
             if (id.includes('i18next')) {
               return 'i18n';
