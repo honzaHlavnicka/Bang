@@ -78,6 +78,23 @@ describe('gameActions - handleGameMessage', () => {
     expect(setGameState).toHaveBeenCalled();
     expect(state.gameCode).toBe('4567');
     expect(state.inGame).toBe(true);
+    expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('nactiPreklady'));
+  });
+
+  it('zpracuje zprávu preklady, načte překlady do i18n a aktualizuje pluginTranslationsVersion pro překreslení', () => {
+    const translations = JSON.stringify({
+      testgame: {
+        config: {
+          my_rule: 'Moje testovací pravidlo'
+        }
+      }
+    });
+
+    dispatch(`preklady:${translations}`);
+
+    expect(setGameState).toHaveBeenCalled();
+    expect(state.pluginTranslationsVersion).toBe(1);
+    expect(translateServerText('$testgame.config.my_rule')).toBe('Moje testovací pravidlo');
   });
 
   it('zpracuje zprávu pripojenKeHre pro hráče připojujícího se do hry', () => {

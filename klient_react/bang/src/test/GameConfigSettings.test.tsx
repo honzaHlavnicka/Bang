@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import i18n from 'i18next';
 import GameConfigSettings from '../components/GameConfigSettings';
 import * as GameContextModule from '../modules/GameContext';
 import type { GameConfigSchema } from '../modules/GameContext';
@@ -235,5 +236,52 @@ describe('GameConfigSettings Component', () => {
     const slider = screen.getByTestId('config-input-POCET_KARET') as HTMLInputElement;
     expect(slider).toBeInTheDocument();
     expect(slider.value).toBe('4');
+  });
+
+  it('správně vykreslí přeložené texty pro položky s $ klíči, když jsou překlady pluginu načteny', () => {
+    i18n.addResourceBundle('cs', 'plugin', {
+      prsi: {
+        config: {
+          section_rules: 'Vlastní pravidla Prší',
+          cervena_za_ctyri_nazev: 'Červená sedma bere 4',
+          cervena_za_ctyri_popis: 'Speciální pravidlo pro červenou sedmu',
+        }
+      }
+    }, true, true);
+
+    const schema: GameConfigSchema = {
+      sekce: [
+        {
+          id: 'pravidla',
+          nazev: '$prsi.config.section_rules',
+          polozky: [
+            {
+              id: 'CERVENA_ZA_CTYRY',
+              typ: 'BOOLEAN',
+              nazev: '$prsi.config.cervena_za_ctyri_nazev',
+              popis: '$prsi.config.cervena_za_ctyri_popis',
+              vychozi: true,
+            },
+          ],
+        },
+      ],
+    };
+
+    vi.spyOn(GameContextModule, 'useGame').mockReturnValue({
+      gameState: {
+        ...GameContextModule.gameStateDefault,
+        isAdmin: true,
+        gameConfigSchema: schema,
+        gameConfigValues: {},
+        pluginTranslationsVersion: 1,
+      },
+      setGameConfigValue: vi.fn(),
+    } as unknown as ReturnType<typeof GameContextModule.useGame>);
+
+    render(<GameConfigSettings />);
+
+    expect(screen.getByText('Vlastní pravidla Prší')).toBeInTheDocument();
+    expect(screen.getByText('Červená sedma bere 4')).toBeInTheDocument();
+    expect(screen.getByText('Speciální pravidlo pro červenou sedmu')).toBeInTheDocument();
   });
 });

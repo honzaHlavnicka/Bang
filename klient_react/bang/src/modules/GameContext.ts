@@ -84,6 +84,7 @@ export type GameStateType = {
 
     gameConfigSchema?: GameConfigSchema | null;
     gameConfigValues?: Record<string, ConfigValue>;
+    pluginTranslationsVersion?: number;
 
 
 
@@ -124,6 +125,7 @@ export const gameStateDefault: GameStateType = {
     isTokenValid: false,
     gameConfigSchema: null,
     gameConfigValues: {},
+    pluginTranslationsVersion: 0,
 };
 
 export const GameContext = createContext<{

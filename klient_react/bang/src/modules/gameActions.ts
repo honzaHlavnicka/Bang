@@ -88,9 +88,17 @@ export function handleGameMessage(
         case "preklady": {
             try {
                 const json = JSON.parse(payload);
-                const currentLang = i18n.language || "cs";
+                const currentLang = (i18n.resolvedLanguage || i18n.language || "cs").split("-")[0];
                 i18n.addResourceBundle(currentLang, 'plugin', json, true, true);
+                if (i18n.language && i18n.language !== currentLang) {
+                    i18n.addResourceBundle(i18n.language, 'plugin', json, true, true);
+                }
+                i18n.emit('loaded');
                 console.log("Překlady pluginu načteny pro jazyk:", currentLang, json);
+                setGameState(prev => ({
+                    ...prev,
+                    pluginTranslationsVersion: (prev.pluginTranslationsVersion ?? 0) + 1
+                }));
             } catch (error) {
                 console.error("Chyba při zpracování překladů ze serveru:", error, payload);
             }
@@ -198,6 +206,9 @@ export function handleGameMessage(
         case "novaHra": {
             posthog.capture('game_created_success', { game_code: payload });
             setGameState(prev => ({ ...prev, inGame: true, gameCode: payload }));
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send("nactiPreklady:" + (i18n.language || "cs"));
+            }
             break;
         }
         case "setIdHry": {
