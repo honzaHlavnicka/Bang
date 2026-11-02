@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 
 const BUILD_DIR = './dist'; 
 const JAZYKY = ['cs', 'en'];
@@ -116,4 +117,89 @@ utilsPaths.forEach(cesta => {
     }
 });
 
+// 5. Kontrola stáří knihoven PostHog
+checkPosthogAge();
+
 console.log("----");
+
+/**
+ * Zkontroluje, zda PostHog nebyl aktualizován déle než stanovený počet dní (výchozí: 60 dní).
+ * Pokud ano, vypíše do konzole varování a doporučí spustit `npm run posthog:update`.
+ */
+function checkPosthogAge(maxDays = 60) {
+    let ageDays = null;
+    let lastUpdateDate = null;
+
+    // 1. Kontrola nezacommitovaných změn v package.json (pokud se právě aktualizovalo)
+    try {
+        const diff = execFileSync('git', ['diff', 'HEAD', '--', 'package.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        if (/posthog/i.test(diff)) {
+            ageDays = 0;
+            lastUpdateDate = new Date().toISOString().split('T')[0];
+        }
+    } catch {
+        // Git nemusí být dostupný
+    }
+
+    // 2. Kontrola git historie pro posthog balíčky
+    if (ageDays === null) {
+        try {
+            let latestTimestamp = 0;
+            let latestDateStr = '';
+            for (const pkg of ['posthog-js', '@posthog/react']) {
+                const gitOut = execFileSync('git', ['log', '-1', '--format=%ct|%cs', '-S', pkg, 'package.json'], {
+                    encoding: 'utf8',
+                    stdio: ['ignore', 'pipe', 'ignore']
+                }).trim();
+
+                if (gitOut) {
+                    const [unixSec, dateStr] = gitOut.split('|');
+                    const ts = parseInt(unixSec, 10) * 1000;
+                    if (ts > latestTimestamp) {
+                        latestTimestamp = ts;
+                        latestDateStr = dateStr;
+                    }
+                }
+            }
+
+            if (latestTimestamp > 0) {
+                ageDays = Math.floor((Date.now() - latestTimestamp) / (1000 * 60 * 60 * 24));
+                lastUpdateDate = latestDateStr;
+            }
+        } catch {
+            // Git log selhal nebo repozitář nemá historii
+        }
+    }
+
+    // 3. Fallback: čas modifikace node_modules/posthog-js/package.json
+    if (ageDays === null) {
+        try {
+            const phPackageJson = path.join('node_modules', 'posthog-js', 'package.json');
+            if (fs.existsSync(phPackageJson)) {
+                const stat = fs.statSync(phPackageJson);
+                ageDays = Math.floor((Date.now() - stat.mtimeMs) / (1000 * 60 * 60 * 24));
+                lastUpdateDate = new Date(stat.mtimeMs).toISOString().split('T')[0];
+            }
+        } catch {
+            // Ignorovat chyby při čtení souboru
+        }
+    }
+
+    if (ageDays === null) {
+        return;
+    }
+
+    const threshold = process.env.POSTHOG_MAX_AGE_DAYS ? parseInt(process.env.POSTHOG_MAX_AGE_DAYS, 10) : maxDays;
+
+    if (ageDays > threshold) {
+        const YELLOW = '\x1b[33m';
+        const BOLD = '\x1b[1m';
+        const RESET = '\x1b[0m';
+        const CYAN = '\x1b[36m';
+        console.warn('');
+        console.warn(`${YELLOW}${BOLD}⚠️  UPOZORNĚNÍ: Knihovny PostHog nebyly aktualizovány již ${ageDays} dní (poslední změna: ${lastUpdateDate}).${RESET}`);
+        console.warn(`${YELLOW}   Doporučená frekvence aktualizace je 1× za 1-2 měsíce (limit: ${threshold} dní).${RESET}`);
+        console.warn(`${YELLOW}   Aktualizaci a testy můžete spustit příkazem: ${CYAN}npm run posthog:update${RESET}`);
+        console.warn('');
+    }
+}
