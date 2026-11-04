@@ -42,8 +42,22 @@ public class Vezeni extends Karta implements VylozitelnaKarta, Efekt{
 
     @Override
     public boolean vylozit(Hrac predKoho, Hrac kym) {
-        if(predKoho.getRole() == Role.SERIF){return false;}
-        return (!predKoho.equals(kym));
+        if (predKoho == null || kym == null) {
+            return false;
+        }
+        if (!predKoho.jeZivy()) {
+            return false;
+        }
+        if (predKoho.getRole() == Role.SERIF) {
+            return false;
+        }
+        if (predKoho.equals(kym)) {
+            return false;
+        }
+        if (predKoho.getVylozeneKarty() != null && predKoho.getVylozeneKarty().stream().anyMatch(k -> k instanceof Vezeni)) {
+            return false;
+        }
+        return true;
     }
 
     @Override
@@ -64,27 +78,21 @@ public class Vezeni extends Karta implements VylozitelnaKarta, Efekt{
         System.out.println("vězení vygenerovalo: " + cislo);
 
         List<KomunikatorHry.MoznostKolaStesti> moznosti = new ArrayList<>(0);
-        moznosti.add(new KomunikatorHry.MoznostKolaStesti("", "#d6b058", 1, 1));
+        moznosti.add(new KomunikatorHry.MoznostKolaStesti("$bang.dialog.wheel_prison_escape", "#58d680", 1, 1));
         moznosti.add(new KomunikatorHry.MoznostKolaStesti("$bang.dialog.wheel_prison_stay", "#fc6f03", 2, 1));
         moznosti.add(new KomunikatorHry.MoznostKolaStesti("$bang.dialog.wheel_prison_stay", "#fc6f03", 3, 1));
         moznosti.add(new KomunikatorHry.MoznostKolaStesti("$bang.dialog.wheel_prison_stay", "#fc6f03", 0, 1));
         hra.getKomunikator().posliKoloStesti(cislo, ZpravoveUtils.lokalizuj("bang.dialog.wheel_prison_heading", "name", hrac.getJmeno()), moznosti);
         hra.otocVrchniKartu();
         
-        if(cislo == 1){
+        if (cislo == 1) {
             hrac.odeberVylozenouKartu(this);
-            hra.getKomunikator().posliSpaleniVylozenéKarty(this, hrac);
             hra.getOdhazovaciBalicek().vratNahoru(this);
-            
-            if (hrac.getPostava() instanceof LizaciPostava) {
-                ((LizaciPostava) hrac.getPostava()).lizniNaZacatkuTahu(hrac, hra);
-                return;
-            }
-            hrac.lizni();
-            hrac.lizni();
-        }else{
+            // Hráč úspěšně utekl z vězení - karta je odebrána a odhozena.
+            // Lízání karet na začátku tahu i schopnosti postav (např. LizaciPostava)
+            // proběhnou standardně v navazujícím volání PravidlaBangu.zacalTah().
+        } else {
             hrac.odeberVylozenouKartu(this);
-            hra.getKomunikator().posliSpaleniVylozenéKarty(this, hrac);
             hra.getOdhazovaciBalicek().vratNahoru(this);
             hra.getSpravceTahu().dalsiHracSUpozornenim();
         }

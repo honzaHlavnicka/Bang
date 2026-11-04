@@ -118,12 +118,15 @@ public class BangMechanicsTest {
 
         Hrac hrac = mock(Hrac.class);
         when(hrac.getRole()).thenReturn(Role.BANDITA);
+        when(hrac.jeZivy()).thenReturn(true);
 
         Hrac serif = mock(Hrac.class);
         when(serif.getRole()).thenReturn(Role.SERIF);
+        when(serif.jeZivy()).thenReturn(true);
 
         Hrac bandita2 = mock(Hrac.class);
         when(bandita2.getRole()).thenReturn(Role.BANDITA);
+        when(bandita2.jeZivy()).thenReturn(true);
 
         // Nelze vyložit na šerifa
         assertFalse(vezeni.vylozit(serif, hrac));
@@ -131,8 +134,17 @@ public class BangMechanicsTest {
         // Nelze vyložit sám na sebe
         assertFalse(vezeni.vylozit(hrac, hrac));
 
-        // Lze vyložit na jiného hráče (ne šerifa)
+        // Lze vyložit na jiného živého hráče (ne šerifa)
         assertTrue(vezeni.vylozit(bandita2, hrac));
+
+        // Nelze vyložit na mrtvého hráče
+        when(bandita2.jeZivy()).thenReturn(false);
+        assertFalse(vezeni.vylozit(bandita2, hrac));
+        when(bandita2.jeZivy()).thenReturn(true);
+
+        // Nelze vyložit na hráče, který už vězení má
+        when(bandita2.getVylozeneKarty()).thenReturn(List.of(mock(Vezeni.class)));
+        assertFalse(vezeni.vylozit(bandita2, hrac));
     }
 
     @Test

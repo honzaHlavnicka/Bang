@@ -393,4 +393,23 @@ public class HracImpTest {
         verify(mockSpravceTahu, times(1)).dalsiHrac();
         verify(mockPravidla).skoncilTah(hrac);
     }
+
+    @Test
+    public void testZahajitTahUkonciPokudEfektZpusobiKonecTahu() {
+        when(mockSpravceTahu.getNaTahu()).thenReturn(hrac);
+
+        Efekt efekt = mock(Efekt.class);
+        doAnswer(inv -> {
+            // Simulace efektu (např. Vězení), který předá tah jinému hráči
+            when(mockSpravceTahu.getNaTahu()).thenReturn(mock(Hrac.class));
+            return null;
+        }).when(efekt).naZacatekTahu(eq(mockHra), eq(hrac));
+
+        hrac.pridejEfekt(efekt);
+        hrac.zahajitTah();
+
+        verify(efekt, times(1)).naZacatekTahu(eq(mockHra), eq(hrac));
+        // Pravidla nesmí zahájit tah ani lízat karty, protože hráč už není na tahu
+        verify(mockPravidla, never()).zacalTah(hrac);
+    }
 }

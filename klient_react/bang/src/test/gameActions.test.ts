@@ -320,4 +320,53 @@ describe('gameActions - handleGameMessage', () => {
 
     expect(socket.send).toHaveBeenCalledWith('zmenaKonfigurace:{"klic":"limitKaret","hodnota":"MAX_ZIVOTY"}');
   });
+
+  it('zpracuje zprávu vylozeni a přidá kartu do inPlayCards i players pro cílového hráče', () => {
+    state.playerId = 1;
+    state.inPlayCards = [];
+    state.players = [
+      { id: 1, name: 'Já', role: '', health: 4, inPlayCards: [], cardsInHand: 2, character: '', isCurrentTurn: true },
+      { id: 2, name: 'Protihráč', role: '', health: 4, inPlayCards: [], cardsInHand: 2, character: '', isCurrentTurn: false }
+    ];
+    stateRef.current = state;
+
+    // Hráč 2 vyložil vězení (id: 20) před hráče 1
+    dispatch('vylozeni:2,1,{"id":20,"jmeno":"vezeni","obrazek":"vezeni","vylozitelna":true,"hratelna":false}');
+
+    expect(state.inPlayCards).toHaveLength(1);
+    expect(state.inPlayCards[0].id).toBe(20);
+    const p1 = state.players?.find(p => p.id === 1);
+    expect(p1?.inPlayCards).toHaveLength(1);
+    expect(p1?.inPlayCards?.[0].id).toBe(20);
+  });
+
+  it('zpracuje zprávu spalenaVylozena a odebere kartu z inPlayCards i players pro vlastního hráče', () => {
+    state.playerId = 1;
+    state.inPlayCards = [{ id: 20, name: 'vezeni', image: 'vezeni', isPlayable: false, isPutInPlayable: true }];
+    state.players = [
+      { id: 1, name: 'Já', role: '', health: 4, inPlayCards: [{ id: 20, name: 'vezeni', image: 'vezeni', isPlayable: false, isPutInPlayable: true }], cardsInHand: 2, character: '', isCurrentTurn: true }
+    ];
+    state.discardPile = [];
+    stateRef.current = state;
+
+    dispatch('spalenaVylozena:20,1');
+
+    expect(state.inPlayCards).toHaveLength(0);
+    const p1 = state.players?.find(p => p.id === 1);
+    expect(p1?.inPlayCards).toHaveLength(0);
+    expect(state.discardPile).toContain('vezeni');
+  });
+
+  it('zpracuje zprávu hraci a správně vyprázdní inPlayCards, pokud hráč nemá žádné vyložené karty', () => {
+    state.playerId = 1;
+    state.inPlayCards = [{ id: 20, name: 'vezeni', image: 'vezeni', isPlayable: false, isPutInPlayable: true }];
+    stateRef.current = state;
+
+    const playersPayload = JSON.stringify([
+      { id: 1, jmeno: 'Já', zivoty: 4, pocetKaret: 2, vylozeneKarty: [] }
+    ]);
+    dispatch(`hraci:${playersPayload}`);
+
+    expect(state.inPlayCards).toHaveLength(0);
+  });
 });

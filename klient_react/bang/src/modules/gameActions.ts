@@ -278,7 +278,7 @@ export function handleGameMessage(
                         character: myInfo ? (myInfo.character ?? prev.character) : prev.character,
                         name: myInfo ? (myInfo.name ?? prev.name) : prev.name,
                         health: myInfo ? (myInfo.health ?? prev.health) : prev.health,
-                        inPlayCards: (myInfo?.inPlayCards && myInfo.inPlayCards.length > 0) ? myInfo.inPlayCards : prev.inPlayCards
+                        inPlayCards: (myInfo?.inPlayCards ?? prev.inPlayCards) ?? []
                     };
                 });
                 console.log(json);
@@ -478,28 +478,21 @@ export function handleGameMessage(
                 }
                 const nextDiscard = cardImage ? [...prev.discardPile, cardImage] : prev.discardPile;
 
-                if (isMe) {
-                    return {
-                        ...prev,
-                        inPlayCards: prev.inPlayCards?.filter(c => c.id !== cardId) ?? [],
-                        discardPile: nextDiscard
-                    };
-                } else {
-                    const updatedPlayers = prev.players
-                        ? prev.players.map(p => {
-                            if (String(p.id) === playerId) {
-                                return { ...p, inPlayCards: (p.inPlayCards ?? []).filter(c => c.id !== cardId) };
-                            }
-                            return p;
-                        })
-                        : prev.players;
+                const updatedPlayers = prev.players
+                    ? prev.players.map(p => {
+                        if (String(p.id) === playerId) {
+                            return { ...p, inPlayCards: (p.inPlayCards ?? []).filter(c => c.id !== cardId) };
+                        }
+                        return p;
+                    })
+                    : prev.players;
 
-                    return {
-                        ...prev,
-                        players: updatedPlayers,
-                        discardPile: nextDiscard
-                    };
-                }
+                return {
+                    ...prev,
+                    inPlayCards: isMe ? (prev.inPlayCards?.filter(c => c.id !== cardId) ?? []) : prev.inPlayCards,
+                    players: updatedPlayers,
+                    discardPile: nextDiscard
+                };
             });
 
             break;
@@ -698,23 +691,21 @@ export function handleGameMessage(
                 }
 
                 // Přidání karty na stůl před hráče, který je cíl (predKoho)
+                nextState.players = (nextState.players ?? []).map((p) => {
+                    if (p.id === predKoho) {
+                        const existing = p.inPlayCards ?? [];
+                        if (!existing.some(c => c.id === card.id)) {
+                            return { ...p, inPlayCards: [...existing, card] };
+                        }
+                    }
+                    return p;
+                });
+
                 if (statePlayerId !== null && predKoho === statePlayerId) {
-                    // Hráč to hraje sám před sebe, nebo na něj
                     const existing = nextState.inPlayCards ?? [];
                     if (!existing.some(c => c.id === card.id)) {
                         nextState.inPlayCards = [...existing, card];
                     }
-                } else {
-                    // vykládá se před někoho jiného
-                    nextState.players = (nextState.players ?? []).map((p) => {
-                        if (p.id === predKoho) {
-                            const existing = p.inPlayCards ?? [];
-                            if (!existing.some(c => c.id === card.id)) {
-                                return { ...p, inPlayCards: [...existing, card] };
-                            }
-                        }
-                        return p;
-                    });
                 }
 
                 return nextState;
@@ -1015,6 +1006,12 @@ function zbaveniSeKarty(
             const isCurrent = String(prev.playerId ?? "") === String(playerId);
             const nextDiscard = [...prev.discardPile, card.image];
 
+            const updatedPlayers = (prev.players ?? []).map(p =>
+                String(p.id) === String(playerId)
+                    ? { ...p, inPlayCards: (p.inPlayCards ?? []).filter(c => c.id !== card.id) }
+                    : p
+            );
+
             if (isCurrent) {
                 // Nejprve se pokusíme odstranit z ruky, pokud tam není, odstraníme z vyložených karet
                 const wasInHand = (prev.handCards ?? []).some(c => c.id === card.id);
@@ -1030,16 +1027,11 @@ function zbaveniSeKarty(
                     ...prev,
                     handCards: nextHand,
                     inPlayCards: nextInPlay,
+                    players: updatedPlayers,
                     discardPile: nextDiscard
                 };
             } else {
                 // Jiný hráč: přidej do discardu a odeber z jeho vyložených karet v players
-                const updatedPlayers = (prev.players ?? []).map(p =>
-                    String(p.id) === String(playerId)
-                        ? { ...p, inPlayCards: (p.inPlayCards ?? []).filter(c => c.id !== card.id) }
-                        : p
-                );
-
                 return {
                     ...prev,
                     players: updatedPlayers,

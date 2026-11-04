@@ -334,6 +334,12 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
         
         for (Efekt e : new ArrayList<>(efekty)) {
             e.naZacatekTahu(hra, this);
+            if (!jeNaTahu() || !jeZivy()) {
+                return;
+            }
+        }
+        if (!jeNaTahu() || !jeZivy()) {
+            return;
         }
         if (hra.getHerniPravidla() != null) {
             hra.getHerniPravidla().zacalTah(this);

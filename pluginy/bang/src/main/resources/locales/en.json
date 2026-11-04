@@ -18,6 +18,7 @@
       "sid_discard": "Choose 2 cards to regain 1 life",
       "wheel_prison_heading": "Will {{name}} stay in prison?",
       "wheel_prison_stay": "Prison",
+      "wheel_prison_escape": "Escape",
       "wheel_dynamite_heading": "Will {{name}} explode?",
       "wheel_dynamite_big": "Big",
       "wheel_dynamite_explode": "Boom",

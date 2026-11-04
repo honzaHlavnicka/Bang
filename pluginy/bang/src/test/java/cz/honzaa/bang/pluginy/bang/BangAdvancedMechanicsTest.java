@@ -222,7 +222,16 @@ public class BangAdvancedMechanicsTest {
         verify(hra).otocVrchniKartu();
         verify(hrac).odeberVylozenouKartu(vezeni);
         verify(odhazovaciBalicek).vratNahoru(vezeni);
-        verify(komunikator).posliSpaleniVylozenéKarty(vezeni, hrac);
+        verify(komunikator).posliKoloStesti(anyInt(), anyString(), anyList());
+        // Vezeni samo o sobě nelíže karty (lízání probíhá až po úspěšném útěku v PravidlaBangu.zacalTah)
+        verify(hrac, never()).lizni();
+    }
+
+    @Test
+    @DisplayName("Hráč nemůže dobrovolně spálit vyložené Vězení před sebou")
+    public void testPravidlaBanguNemuzeSpalitVezeni() {
+        Vezeni vezeni = new Vezeni(hra, lizaciBalicek);
+        assertFalse(pravidla.muzeSpalit(vezeni), "Vězení nesmí jít dobrovolně spálit");
     }
 
     @Test

@@ -387,13 +387,13 @@ public class PravidlaBangu implements HerniPravidla{
     @Override
     public void zacalTah(Hrac komu) {
         
-        // Pokud má vězení, tak samotné lízání zajistí až vězení.
-        if(komu.getKarty().stream().anyMatch((k)->k instanceof Vezeni)){
+        // Pokud má hráč vyložené vězení, nelízat (vyhodnocuje se na začátku tahu před lízáním)
+        if (komu.getVylozeneKarty() != null && komu.getVylozeneKarty().stream().anyMatch(k -> k instanceof Vezeni)) {
             return;
         }
         
-        if(komu.getPostava() instanceof LizaciPostava){
-            ((LizaciPostava) komu.getPostava()).lizniNaZacatkuTahu(komu,hra);
+        if (komu.getPostava() instanceof LizaciPostava) {
+            ((LizaciPostava) komu.getPostava()).lizniNaZacatkuTahu(komu, hra);
             return;
         }
         komu.lizni();
@@ -407,6 +407,9 @@ public class PravidlaBangu implements HerniPravidla{
 
     @Override
     public boolean muzeSpalit(Karta co) {
+        if (co instanceof Vezeni) {
+            return false;
+        }
         return true;
     }
     
