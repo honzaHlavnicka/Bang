@@ -5,12 +5,14 @@ import * as GameContextModule from '../modules/GameContext';
 
 const mockCapture = vi.fn();
 let mockGetActiveMatchingSurveys: any = vi.fn();
+const mockPosthog = {
+    capture: mockCapture,
+    getActiveMatchingSurveys: (...args: any[]) => mockGetActiveMatchingSurveys(...args),
+    onSurveysLoaded: vi.fn(),
+};
 
 vi.mock('@posthog/react', () => ({
-    usePostHog: () => ({
-        capture: mockCapture,
-        getActiveMatchingSurveys: mockGetActiveMatchingSurveys,
-    }),
+    usePostHog: () => mockPosthog,
 }));
 
 describe('GameRating Component', () => {
@@ -131,8 +133,11 @@ describe('GameRating Component', () => {
         expect(mockCapture).toHaveBeenCalledWith(
             'survey sent',
             expect.objectContaining({
+                $survey_response: 5,
                 $survey_response_0: 5,
                 $survey_response_1: 'Super zážitek, vše běželo hladce!',
+                $survey_response_rating: '5',
+                $survey_response_feedback: 'Super zážitek, vše běželo hladce!',
                 $survey_completed: true,
             })
         );
@@ -166,6 +171,7 @@ describe('GameRating Component', () => {
         expect(mockCapture).toHaveBeenCalledWith(
             'survey sent',
             expect.objectContaining({
+                $survey_response: 3,
                 $survey_response_0: 3,
                 $survey_response_1: '',
                 $survey_completed: true,
@@ -255,6 +261,53 @@ describe('GameRating Component', () => {
                 game_code: 'ABC1234',
                 player_id: 'player-1',
                 is_admin: true,
+            })
+        );
+    });
+
+    it('použije skutečné ID otázek z getActiveMatchingSurveys pro $survey_response_<uuid>', () => {
+        mockGetActiveMatchingSurveys.mockImplementation((cb: any) => {
+            cb([
+                {
+                    id: 'ph-survey-123',
+                    name: 'After Game Feedback',
+                    questions: [
+                        { id: 'uuid-q-rating', question: 'Jak se ti na serveru hrálo?' },
+                        { id: 'uuid-q-feedback', question: 'Co fungovalo a co ne?' }
+                    ]
+                }
+            ]);
+        });
+
+        render(<GameRating />);
+
+        fireEvent.click(screen.getByTestId('star-4'));
+
+        expect(mockCapture).toHaveBeenCalledWith(
+            'survey sent',
+            expect.objectContaining({
+                $survey_id: 'ph-survey-123',
+                $survey_response: 4,
+                $survey_response_0: 4,
+                '$survey_response_uuid-q-rating': 4,
+                $survey_completed: false,
+            })
+        );
+
+        const textarea = screen.getByTestId('feedback-textarea');
+        fireEvent.change(textarea, { target: { value: 'Všechno super' } });
+        fireEvent.click(screen.getByTestId('feedback-submit-btn'));
+
+        expect(mockCapture).toHaveBeenCalledWith(
+            'survey sent',
+            expect.objectContaining({
+                $survey_id: 'ph-survey-123',
+                $survey_response: 4,
+                $survey_response_0: 4,
+                $survey_response_1: 'Všechno super',
+                '$survey_response_uuid-q-rating': 4,
+                '$survey_response_uuid-q-feedback': 'Všechno super',
+                $survey_completed: true,
             })
         );
     });

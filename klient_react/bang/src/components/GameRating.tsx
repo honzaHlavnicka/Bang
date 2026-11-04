@@ -6,9 +6,16 @@ import { useGame } from "../modules/GameContext";
 import globalCSS from "../styles/global.module.css";
 import css from "../styles/gameRating.module.css";
 
-interface SurveyMatch {
+export interface SurveyQuestion {
+    id?: string;
+    question: string;
+    type?: string;
+}
+
+export interface SurveyMatch {
     id: string;
     name: string;
+    questions?: SurveyQuestion[];
 }
 
 export function SheriffStarIcon({ className }: { className?: string }) {
@@ -56,25 +63,42 @@ export default function GameRating({
             : `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
     );
 
+    const [questions, setQuestions] = useState<SurveyQuestion[]>([]);
+    const surveysLoadedRef = useRef(false);
+
     useEffect(() => {
-        // Pokud je ID nastaveno napevno v props nebo v ENV, neměníme ho automatickým vyhledáváním
-        if (propSurveyId || (typeof import.meta !== "undefined" && import.meta.env?.VITE_POSTHOG_RATING_SURVEY_ID)) {
-            return;
-        }
+        if (surveysLoadedRef.current) return;
+
+        const targetId = propSurveyId
+            || (typeof import.meta !== "undefined" && import.meta.env?.VITE_POSTHOG_RATING_SURVEY_ID)
+            || null;
+
+        const updateSurveyFromMatch = (surveys: SurveyMatch[]) => {
+            if (!Array.isArray(surveys) || surveys.length === 0) return;
+
+            const match = targetId
+                ? surveys.find(s => s.id === targetId)
+                : surveys.find(s => {
+                    const n = s.name?.toLowerCase() || "";
+                    return n.includes("game") || n.includes("rating") || n.includes("feedback") || n.includes("hvězd");
+                }) || surveys[0];
+
+            if (match) {
+                surveysLoadedRef.current = true;
+                if (!targetId && match.id) setSurveyId(match.id);
+                if (match.name) setSurveyName(match.name);
+                if (Array.isArray(match.questions) && match.questions.length > 0) {
+                    setQuestions(match.questions);
+                }
+            }
+        };
 
         try {
             ph?.getActiveMatchingSurveys?.((surveys: SurveyMatch[]) => {
-                if (Array.isArray(surveys) && surveys.length > 0) {
-                    const match = surveys.find(s => {
-                        const n = s.name?.toLowerCase() || "";
-                        return n.includes("game") || n.includes("rating") || n.includes("feedback") || n.includes("hvězd");
-                    }) || surveys[0];
-
-                    if (match?.id) {
-                        setSurveyId(match.id);
-                        if (match.name) setSurveyName(match.name);
-                    }
-                }
+                updateSurveyFromMatch(surveys);
+            });
+            ph?.onSurveysLoaded?.((surveys: SurveyMatch[]) => {
+                updateSurveyFromMatch(surveys);
             });
         } catch {
             // Bezpečné ignorování, pokud getActiveMatchingSurveys není dostupné
@@ -110,6 +134,16 @@ export default function GameRating({
         }
     }, [ph, surveyId, surveyName, gameState]);
 
+    const q0Id = questions[0]?.id || "rating";
+    const q1Id = questions[1]?.id || "feedback";
+    const q0Text = questions[0]?.question || t("Jak se ti na serveru hrálo?");
+    const q1Text = questions[1]?.question || t("Co fungovalo a co ne? (dobrovolné)");
+
+    const surveyQuestionsPayload = [
+        { id: q0Id, question: q0Text },
+        { id: q1Id, question: q1Text }
+    ];
+
     const handleSelectRating = (selected: number) => {
         if (step === "completed") return;
 
@@ -117,8 +151,7 @@ export default function GameRating({
         setStep("feedback");
 
         try {
-            // Průběžné odeslání ihned po kliknutí na hvězdičky
-            ph?.capture("survey sent", {
+            const payload: Record<string, any> = {
                 $survey_id: surveyId,
                 $survey_name: surveyName,
                 $survey_submission_id: submissionId,
@@ -126,14 +159,18 @@ export default function GameRating({
                 $survey_response: selected,
                 $survey_response_0: selected,
                 $survey_response_rating: String(selected),
-                $survey_questions: [
-                    { id: "rating", question: t("Jak se ti na serveru hrálo?") },
-                    { id: "feedback", question: t("Co fungovalo a co ne? (dobrovolné)") }
-                ],
+                $survey_questions: surveyQuestionsPayload,
                 $set: {
                     [`$survey_responded/${surveyId}`]: true
                 }
-            });
+            };
+
+            if (q0Id && q0Id !== "rating") {
+                payload[`$survey_response_${q0Id}`] = selected;
+            }
+
+            // Průběžné odeslání ihned po kliknutí na hvězdičky
+            ph?.capture("survey sent", payload);
 
             ph?.capture("after_game_rating_submitted", {
                 rating: selected,
@@ -152,28 +189,35 @@ export default function GameRating({
         setStep("completed");
 
         try {
-            // Finální odeslání s kompletními odpověďmi a stejným submissionId
-            ph?.capture("survey sent", {
+            const finalRating = rating !== null ? rating : 0;
+            const payload: Record<string, any> = {
                 $survey_id: surveyId,
                 $survey_name: surveyName,
                 $survey_submission_id: submissionId,
-                $survey_response: textAnswer,
-                $survey_response_0: rating,
+                $survey_response: finalRating, // VŽDY hodnocení z 1. otázky, NIKDY textová odpověď!
+                $survey_response_0: finalRating,
                 $survey_response_1: textAnswer,
-                $survey_response_rating: rating !== null ? String(rating) : "",
+                $survey_response_rating: finalRating ? String(finalRating) : "",
                 $survey_response_feedback: textAnswer,
                 $survey_completed: true,
-                $survey_questions: [
-                    { id: "rating", question: t("Jak se ti na serveru hrálo?") },
-                    { id: "feedback", question: t("Co fungovalo a co ne? (dobrovolné)") }
-                ],
+                $survey_questions: surveyQuestionsPayload,
                 $set: {
                     [`$survey_responded/${surveyId}`]: true
                 }
-            });
+            };
+
+            if (q0Id && q0Id !== "rating") {
+                payload[`$survey_response_${q0Id}`] = finalRating;
+            }
+            if (q1Id && q1Id !== "feedback") {
+                payload[`$survey_response_${q1Id}`] = textAnswer;
+            }
+
+            // Finální odeslání s kompletními odpověďmi a stejným submissionId
+            ph?.capture("survey sent", payload);
 
             ph?.capture("after_game_feedback_submitted", {
-                rating,
+                rating: finalRating,
                 feedback: textAnswer,
                 skipped,
                 submission_id: submissionId,
