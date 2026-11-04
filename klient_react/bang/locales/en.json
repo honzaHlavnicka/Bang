@@ -232,5 +232,23 @@
         "plny_server": "Server is full.",
         "vyhozen_ze_hry": "You were kicked from the game.",
         "vyhozen_ze_hry_adminem": "You were kicked from the game by {{admin}}."
-    }
+    },
+
+    "Bang!": "Bang!",
+    "Populární karetní hra na motivy Divokého západu. Každý hráč získá svou tajnou roli – šerif s pomocníky loví bandity, banditi chtějí dostat šerifa a odpadlík hraje sám za sebe.": "Popular Wild West-themed card game. Each player receives a secret role – the sheriff and deputies hunt outlaws, outlaws want to eliminate the sheriff, and the renegade plays for themselves.",
+    "Bang! – neomezené karty, pivo vždy": "Bang! – Unlimited cards, beer always",
+    "Bang! –⁠⁠⁠⁠⁠⁠ neomezené karty, pivo vždy": "Bang! – Unlimited cards, beer always",
+    "Verze Bangu, ve které můžete mít na konci tahu libovolný počet karet a pivo jde použít i když hrají jenom dva hráči.": "A version of Bang! where you can keep any number of cards at the end of your turn, and beer can be used even when only two players remain.",
+    "Prší": "Prší (Czech Mau-Mau)",
+    "Česká tradiční hra, ve které se snažíte zbavit všech karet, které můžete zahrát podle stejné barvy nebo hodnoty.": "Traditional Czech card game where you try to get rid of all your cards by matching color or rank.",
+    "UNO!": "UNO!",
+    "Slavná základní karetní hra , která funguje na podobném principu jako české Prší. Vaším hlavním cílem je co nejrychleji se zbavit všech karet v ruce.": "Famous classic card game similar to Czech Prší. Your main goal is to be the first to get rid of all cards in your hand.",
+    "Kvarteto": "Quartet",
+    "Hra o paměti, ve které si hráči navzájem berou karty, aby je spojili do čtveřic.": "A memory card game where players ask each other for cards to form sets of four.",
+    "Prší JS": "Prší JS",
+    "Tradiční česká karetní hra Prší implementovaná v JavaScriptu.": "Traditional Czech card game Prší implemented in JavaScript.",
+    "Testovací balíček karet a pravidel": "Test card and rule pack",
+    "Hra, která slouží k testování, jestli funguje multijazyková podpora. Celý napsaný v JavaScriptu, běžící v Java serveru.": "A game used for testing multi-language support. Entirely written in JavaScript, running in a Java server.",
+    "Klasická kovbojská střílečka (Mock)": "Classic cowboy shooter (Mock)",
+    "Klasická česká karetní hra (Mock)": "Classic Czech card game (Mock)"
 }

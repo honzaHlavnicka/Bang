@@ -10,7 +10,9 @@ export function translateServerText(text: string): string {
         return text;
     }
     if (!text.startsWith("$")) {
-        return text;
+        type I18nTranslateFn = (k: string, opt?: Record<string, unknown>) => string;
+        const tFn = i18n.t as unknown as I18nTranslateFn;
+        return tFn(text, { defaultValue: text });
     }
     const raw = text.substring(1);
     const colonIndex = raw.indexOf(":");
@@ -1106,7 +1108,7 @@ export function clickUIButton(ws: WebSocket | null, buttonId: number) {
 export function startNewGameAndDeleteThisOne(ws: WebSocket | null, openDialog: (dialog: DialogState) => void, gameState: GameStateType) {
     let games: { id: number; name: string }[] = [];
     if(gameState.gameTypesAvailable){
-        games = gameState.gameTypesAvailable!.map(g => ({ id: g.id + 1, name: g.name }));
+        games = gameState.gameTypesAvailable!.map(g => ({ id: g.id + 1, name: translateServerText(g.name) }));
     }
 
     const dialog: DialogState = {

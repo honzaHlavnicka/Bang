@@ -18,7 +18,7 @@ public class BangPluginBezLimitu implements HerniPlugin{
 
     @Override
     public String getJmeno() {
-        return "Bang! –⁠⁠⁠⁠⁠⁠ neomezené karty, pivo vždy";
+        return "Bang! – neomezené karty, pivo vždy";
     }
 
     @Override

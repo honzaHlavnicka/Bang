@@ -21,6 +21,11 @@ describe('gameActions - translateServerText', () => {
     const result = translateServerText('$nonexistent.key:{"name":"Karel"}');
     expect(result).toBe('nonexistent.key');
   });
+
+  it('překládá text bez $ pokud existuje překladový klíč v i18n nebo vrací výchozí text', () => {
+    expect(translateServerText('Kvarteto')).toBe('Kvarteto');
+    expect(translateServerText('Neznamy text')).toBe('Neznamy text');
+  });
 });
 
 describe('gameActions - handleGameMessage', () => {

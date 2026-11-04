@@ -9,6 +9,7 @@ import { usePostHog } from '@posthog/react';
 import config from '../config';
 import CookieBar from '../components/CookieBar';
 import Footer from '../components/web/Footer';
+import { translateServerText } from '../modules/gameActions';
 
 export default function LoginPage() {
     const { t , i18n} = useTranslation();
@@ -161,7 +162,7 @@ export default function LoginPage() {
 
             <main  className={css.paddingBottom} >
                     <div className={`${css.sectionCard} ${css.sectionHero} ${css.box}`} >
-                <h1>{h1Title || t("NAZEV_STRÁNKY")}</h1>
+                <h1>{h1Title ? translateServerText(h1Title) : t("NAZEV_STRÁNKY")}</h1>
                 <p>
                    {t("LOGIN_POPIS_BEZ_ODKAZU")} <a href='https://github.com/honzaHlavnicka/Bang/blob/master/docs/tutorial/VlastniHra.md' target='_blank'>{t("plugin")}</a>.
                 </p>
@@ -276,13 +277,13 @@ export default function LoginPage() {
                             onChange={(e)=>{ setIdTypuHry(parseInt((e.target as HTMLSelectElement).value)); }}
                         >
                             {gameState.gameTypesAvailable ? gameState.gameTypesAvailable.map((val)=>(
-                                <option key={val.id} value={val.id} title={val.description}>{val.name}</option>
+                                <option key={val.id} value={val.id} title={translateServerText(val.description)}>{translateServerText(val.name)}</option>
                             )) : <option disabled>{t("Načítám...")}</option>}
                             <option onClick={() =>location.href = "https://github.com/honzaHlavnicka/Bang/blob/master/docs/tutorial/VlastniHra.md"} value={-1} >{t("Vytvoř si vlastní! [⇗]")}</option>
                         </select>
                         <p>
                             {gameState.gameTypesAvailable && idTypuHry !== -1
-                                ? gameState.gameTypesAvailable.find(gt => gt.id === idTypuHry)?.description ?? ""
+                                ? translateServerText(gameState.gameTypesAvailable.find(gt => gt.id === idTypuHry)?.description ?? "")
                                 : ""}
                         </p>
                         <h4>{t("Tvoje jméno:")}</h4>

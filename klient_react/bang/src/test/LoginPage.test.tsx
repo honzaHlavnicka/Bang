@@ -87,4 +87,21 @@ describe('LoginPage Component', () => {
 
     expect(mockConnectToGame).toHaveBeenCalledWith('123456', 'Bandita');
   });
+
+  it('zobrazí přeložený název a popis typu hry', () => {
+    render(<LoginPage />);
+
+    const openCreateTab = screen.getByRole('button', { name: /vytvořit novou hru/i });
+    fireEvent.click(openCreateTab);
+
+    // Výchozí vybraná hra je id 0 (Bang!)
+    expect(screen.getByRole('option', { name: 'Bang!' })).toBeInTheDocument();
+    expect(screen.getByText('Střílečka')).toBeInTheDocument();
+
+    // Přepnutí na druhou hru (Prší)
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: '1' } });
+
+    expect(screen.getByText('Karetní hra')).toBeInTheDocument();
+  });
 });

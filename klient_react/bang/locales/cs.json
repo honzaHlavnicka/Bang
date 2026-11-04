@@ -244,5 +244,23 @@
         "plny_server": "Server je plný.",
         "vyhozen_ze_hry": "Byl jsi vyhozen ze hry.",
         "vyhozen_ze_hry_adminem": "Byl jsi vyhozen ze hry hráčem {{admin}}."
-    }
+    },
+
+    "Bang!": "Bang!",
+    "Populární karetní hra na motivy Divokého západu. Každý hráč získá svou tajnou roli – šerif s pomocníky loví bandity, banditi chtějí dostat šerifa a odpadlík hraje sám za sebe.": "Populární karetní hra na motivy Divokého západu. Každý hráč získá svou tajnou roli – šerif s pomocníky loví bandity, banditi chtějí dostat šerifa a odpadlík hraje sám za sebe.",
+    "Bang! – neomezené karty, pivo vždy": "Bang! – neomezené karty, pivo vždy",
+    "Bang! –⁠⁠⁠⁠⁠⁠ neomezené karty, pivo vždy": "Bang! –⁠⁠⁠⁠⁠⁠ neomezené karty, pivo vždy",
+    "Verze Bangu, ve které můžete mít na konci tahu libovolný počet karet a pivo jde použít i když hrají jenom dva hráči.": "Verze Bangu, ve které můžete mít na konci tahu libovolný počet karet a pivo jde použít i když hrají jenom dva hráči.",
+    "Prší": "Prší",
+    "Česká tradiční hra, ve které se snažíte zbavit všech karet, které můžete zahrát podle stejné barvy nebo hodnoty.": "Česká tradiční hra, ve které se snažíte zbavit všech karet, které můžete zahrát podle stejné barvy nebo hodnoty.",
+    "UNO!": "UNO!",
+    "Slavná základní karetní hra , která funguje na podobném principu jako české Prší. Vaším hlavním cílem je co nejrychleji se zbavit všech karet v ruce.": "Slavná základní karetní hra , která funguje na podobném principu jako české Prší. Vaším hlavním cílem je co nejrychleji se zbavit všech karet v ruce.",
+    "Kvarteto": "Kvarteto",
+    "Hra o paměti, ve které si hráči navzájem berou karty, aby je spojili do čtveřic.": "Hra o paměti, ve které si hráči navzájem berou karty, aby je spojili do čtveřic.",
+    "Prší JS": "Prší JS",
+    "Tradiční česká karetní hra Prší implementovaná v JavaScriptu.": "Tradiční česká karetní hra Prší implementovaná v JavaScriptu.",
+    "Testovací balíček karet a pravidel": "Testovací balíček karet a pravidel",
+    "Hra, která slouží k testování, jestli funguje multijazyková podpora. Celý napsaný v JavaScriptu, běžící v Java serveru.": "Hra, která slouží k testování, jestli funguje multijazyková podpora. Celý napsaný v JavaScriptu, běžící v Java serveru.",
+    "Klasická kovbojská střílečka (Mock)": "Klasická kovbojská střílečka (Mock)",
+    "Klasická česká karetní hra (Mock)": "Klasická česká karetní hra (Mock)"
 }
