@@ -69,6 +69,7 @@ export type GameStateType = {
     gameStarted: boolean;
     gameEnded: boolean;
     gameTypesAvailable?: Array<{ id: number; name: string; description: string; url: string }>;
+    gameTypeName?: string;
 
     gameCode: string | null;
 

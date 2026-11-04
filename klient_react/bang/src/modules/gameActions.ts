@@ -215,6 +215,10 @@ export function handleGameMessage(
             setGameState(prev => ({ ...prev, gameCode: payload }));
             break;
         }
+        case "typHry": {
+            setGameState(prev => ({ ...prev, gameTypeName: payload }));
+            break;
+        }
         case "pripojenKeHre": {
             posthog.capture('game_joined_success');
             setGameState(prev => ({ ...prev, inGame: true }));
@@ -444,8 +448,31 @@ export function handleGameMessage(
             break;
         }
         case "hraZacala": {
+            const gameCode = stateRef.current?.gameCode;
+            const startedKey = gameCode ? `game_started_all_${gameCode}` : null;
+            const alreadySent = Boolean(
+                (startedKey && typeof sessionStorage !== 'undefined' && sessionStorage.getItem(startedKey)) ||
+                stateRef.current?.gameStarted
+            );
+
+            if (!alreadySent) {
+                if (startedKey && typeof sessionStorage !== 'undefined') {
+                    sessionStorage.setItem(startedKey, 'true');
+                }
+                const gameTypeName = stateRef.current?.gameTypeName || stateRef.current?.gameTypesAvailable?.[0]?.name || "Bang";
+                posthog.capture('game_started_all', {
+                    game_code: gameCode,
+                    player_count: stateRef.current?.players?.length ?? 0,
+                    game_type_name: gameTypeName,
+                    is_admin: stateRef.current?.isAdmin ?? false
+                });
+            }
             setGameState(prev => ({ ...prev, gameStarted: true }));
             toast.success(t('Hra zahájena!'));
+            break;
+        }
+        case "hraObnovena": {
+            setGameState(prev => ({ ...prev, gameStarted: true }));
             break;
         }
         case "novyPocetKaret": {
@@ -745,6 +772,14 @@ export function handleGameMessage(
         case "konecHry":{
             if (!stateRef.current?.gameEnded) {
                 posthog.capture('game_ended');
+                if (stateRef.current?.isAdmin) {
+                    const gameTypeName = stateRef.current?.gameTypeName || stateRef.current?.gameTypesAvailable?.[0]?.name || "Bang";
+                    posthog.capture('game_ended_admin', {
+                        game_code: stateRef.current?.gameCode,
+                        player_count: stateRef.current?.players?.length ?? 0,
+                        game_type_name: gameTypeName
+                    });
+                }
             }
             setGameState(prev=>({...prev, gameEnded:true}));
             ['cs', 'en', i18n.language].filter(Boolean).forEach(lng => {

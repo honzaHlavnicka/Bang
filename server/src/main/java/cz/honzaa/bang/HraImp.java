@@ -283,6 +283,9 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
         // Základní info o hráči
         conn.send("noveIdHrace:" + hrac.getId());
         conn.send("setIdHry:" + komunikator.getIdHry());
+        if (plugin != null) {
+            conn.send("typHry:" + plugin.getJmeno());
+        }
 
         if (vrchniObrazekZadniStrany != null) {
             conn.send("obrazekDobiracihoBalicku:" + vrchniObrazekZadniStrany);

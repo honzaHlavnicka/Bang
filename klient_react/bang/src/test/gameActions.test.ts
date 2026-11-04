@@ -3,6 +3,7 @@ import { handleGameMessage, translateServerText, sendGameConfigChange } from '..
 import { gameStateDefault, type GameStateType } from '../modules/GameContext';
 import type { DialogState } from '../modules/DialogContext';
 import type { RefObject } from 'react';
+import posthog from '../modules/posthog';
 
 describe('gameActions - translateServerText', () => {
   it('vrací běžný text beze změny', () => {
@@ -31,6 +32,8 @@ describe('gameActions - handleGameMessage', () => {
   let socket: WebSocket;
 
   beforeEach(() => {
+    sessionStorage.clear();
+    vi.spyOn(posthog, 'capture').mockImplementation(() => undefined as any);
     state = { ...gameStateDefault };
     stateRef = { current: state };
     setGameState = vi.fn((updater) => {
@@ -126,10 +129,47 @@ describe('gameActions - handleGameMessage', () => {
     expect(state.turnPlayerId).toBe(5);
   });
 
-  it('zpracuje zprávu hraZacala a nastaví gameStarted', () => {
+  it('zpracuje zprávu typHry a nastaví gameTypeName', () => {
+    dispatch('typHry:Bang');
+
+    expect(state.gameTypeName).toBe('Bang');
+  });
+
+  it('zpracuje zprávu hraZacala a odešle událost game_started_all', () => {
+    state.gameCode = '123456';
+    state.gameTypeName = 'Bang';
+    state.isAdmin = false;
+    state.players = [
+      { id: 1, name: 'Hrac 1', health: 4, role: 'SERIF', cardsInHand: 4, inPlayCards: [], character: '', isCurrentTurn: false },
+      { id: 2, name: 'Hrac 2', health: 3, role: 'BANDITA', cardsInHand: 3, inPlayCards: [], character: '', isCurrentTurn: false },
+    ];
+    stateRef.current = state;
+
     dispatch('hraZacala');
 
     expect(state.gameStarted).toBe(true);
+    expect(posthog.capture).toHaveBeenCalledWith('game_started_all', {
+      game_code: '123456',
+      player_count: 2,
+      game_type_name: 'Bang',
+      is_admin: false,
+    });
+
+    // Druhé volání již nesmí znovu odeslat game_started_all
+    vi.mocked(posthog.capture).mockClear();
+    dispatch('hraZacala');
+    expect(posthog.capture).not.toHaveBeenCalledWith('game_started_all', expect.anything());
+  });
+
+  it('zpracuje zprávu hraObnovena a nastaví gameStarted bez odeslání game_started_all', () => {
+    state.gameCode = '123456';
+    state.gameTypeName = 'Bang';
+    stateRef.current = state;
+
+    dispatch('hraObnovena');
+
+    expect(state.gameStarted).toBe(true);
+    expect(posthog.capture).not.toHaveBeenCalledWith('game_started_all', expect.anything());
   });
 
   it('zpracuje zprávu novaKarta a přidá kartu do ruky handCards', () => {
@@ -162,10 +202,41 @@ describe('gameActions - handleGameMessage', () => {
     expect(p1?.health).toBe(2);
   });
 
-  it('zpracuje zprávu konecHry a nastaví gameEnded', () => {
+  it('zpracuje zprávu konecHry - ne-admin odešle pouze game_ended', () => {
+    state.gameCode = '123456';
+    state.gameTypeName = 'Bang';
+    state.isAdmin = false;
+    state.players = [
+      { id: 1, name: 'Hrac 1', health: 4, role: 'SERIF', cardsInHand: 4, inPlayCards: [], character: '', isCurrentTurn: false },
+    ];
+    stateRef.current = state;
+
     dispatch('konecHry');
 
     expect(state.gameEnded).toBe(true);
+    expect(posthog.capture).toHaveBeenCalledWith('game_ended');
+    expect(posthog.capture).not.toHaveBeenCalledWith('game_ended_admin', expect.anything());
+  });
+
+  it('zpracuje zprávu konecHry - admin odešle game_ended i game_ended_admin', () => {
+    state.gameCode = '123456';
+    state.gameTypeName = 'Bang';
+    state.isAdmin = true;
+    state.players = [
+      { id: 1, name: 'Hrac 1', health: 4, role: 'SERIF', cardsInHand: 4, inPlayCards: [], character: '', isCurrentTurn: false },
+      { id: 2, name: 'Hrac 2', health: 3, role: 'BANDITA', cardsInHand: 3, inPlayCards: [], character: '', isCurrentTurn: false },
+    ];
+    stateRef.current = state;
+
+    dispatch('konecHry');
+
+    expect(state.gameEnded).toBe(true);
+    expect(posthog.capture).toHaveBeenCalledWith('game_ended');
+    expect(posthog.capture).toHaveBeenCalledWith('game_ended_admin', {
+      game_code: '123456',
+      player_count: 2,
+      game_type_name: 'Bang',
+    });
   });
 
   it('zpracuje zprávu koloStesti a otevře dialog kola štěstí', () => {

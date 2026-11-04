@@ -198,7 +198,7 @@ public class KomunikatorHryImpTest {
     }
 
     @Test
-    @DisplayName("Vracející se hráč do zahájené hry obdrží zprávu hraZacala")
+    @DisplayName("Vracející se hráč do zahájené hry obdrží zprávu hraObnovena")
     public void testVraciSeHracPriZahajeneHre() {
         String token = extractToken(mockConn);
         komunikator.getHra().setZahajena(true);
@@ -208,7 +208,7 @@ public class KomunikatorHryImpTest {
         assertTrue(komunikator.vraciSeHrac(newConn, token));
 
         List<String> newMessages = getAllSentMessages(newConn);
-        assertTrue(newMessages.stream().anyMatch(m -> m.equals("hraZacala")));
+        assertTrue(newMessages.stream().anyMatch(m -> m.equals("hraObnovena")));
     }
 
     // ==========================================

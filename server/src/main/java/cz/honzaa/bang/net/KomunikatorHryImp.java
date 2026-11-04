@@ -956,7 +956,7 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
         conn.send("pripojenKeHre");
         
         if(hra.isZahajena()){
-            conn.send("hraZacala");
+            conn.send("hraObnovena");
         }
         
         nactiHru(conn);

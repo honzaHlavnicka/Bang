@@ -145,7 +145,7 @@ public class SocketServerReconnectTest {
         verify(hrac2Reconnected, atLeastOnce()).send(captor.capture());
         List<String> zpravy = captor.getAllValues();
 
-        assertTrue(zpravy.contains("hraZacala"), "Při probíhající hře musí návrat hráče poslat 'hraZacala': " + zpravy);
+        assertTrue(zpravy.contains("hraObnovena"), "Při probíhající hře musí návrat hráče poslat 'hraObnovena': " + zpravy);
     }
 
     @Test
