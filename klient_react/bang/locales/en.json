@@ -250,5 +250,6 @@
     "Testovací balíček karet a pravidel": "Test card and rule pack",
     "Hra, která slouží k testování, jestli funguje multijazyková podpora. Celý napsaný v JavaScriptu, běžící v Java serveru.": "A game used for testing multi-language support. Entirely written in JavaScript, running in a Java server.",
     "Klasická kovbojská střílečka (Mock)": "Classic cowboy shooter (Mock)",
-    "Klasická česká karetní hra (Mock)": "Classic Czech card game (Mock)"
+    "Klasická česká karetní hra (Mock)": "Classic Czech card game (Mock)",
+    "Hrát na celé obrazovce": "Play Fullscreen"
 }

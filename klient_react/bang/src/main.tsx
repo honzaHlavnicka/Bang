@@ -49,7 +49,8 @@ if (!isDebug && posthogToken && !isHonza) {
   }
 
   posthog.register({
-    is_iframe: config.isIframe
+    is_iframe: config.isIframe,
+    is_itchio: Boolean(config.isItchio)
   });
 
   const captureUnifiedPageview = () => {
@@ -63,6 +64,9 @@ if (!isDebug && posthogToken && !isHonza) {
     } else if (currentPath.startsWith('/en')) {
       language = 'en';
       unifiedPath = currentPath.replace(/^\/en\/?/, '/') || '/';
+    } else if (config.isItchio || currentPath.startsWith('/itchio-iframe')) {
+      language = 'en';
+      unifiedPath = '/itchio-iframe';
     }
 
     posthog.capture('$pageview', {

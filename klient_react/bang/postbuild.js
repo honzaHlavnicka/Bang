@@ -21,7 +21,8 @@ const htmlSablona = fs.readFileSync(indexHtmlPath, 'utf8');
 
 // Konfigurace pro různé verze webu
 const CONFIG_STANDARD = '<script>window.__APP_CONFIG__ = { isIframe: false, showCookies: true, enableChat: true };</script>';
-const CONFIG_IFRAME = '<script>window.__APP_CONFIG__ = { isIframe: true, showCookies: false, enableChat: false };</script>';
+const CONFIG_IFRAME = '<script>window.__APP_CONFIG__ = { isIframe: true, showCookies: false, enableChat: false, lang: "en" };</script>';
+const CONFIG_ITCHIO = '<script>window.__APP_CONFIG__ = { isIframe: true, isItchio: true, showCookies: false, enableChat: false, showFullscreenButton: true, lang: "en" };</script>';
 
 /**
  * Funkce pro vložení konfigurace do <head>
@@ -81,6 +82,22 @@ if (!fs.existsSync(iframeDir)) {
 
 fs.writeFileSync(path.join(iframeDir, 'index.html'), iframeHtml);
 console.log(`| Vygenerována iframe verze v: /iframe/index.html`);
+
+// 3b. Vytvoření itchio-iframe verze (v dist/itchio-iframe/index.html)
+let itchioHtml = htmlSablona
+    .replace(/__LANG__/g, VYCHOZI_JAZYK)
+    .replace(/__TITLE__/g, vychoziPreklady.seo.title)
+    .replace(/__DESC__/g, vychoziPreklady.seo.description);
+
+itchioHtml = injectConfig(itchioHtml, CONFIG_ITCHIO);
+
+const itchioDir = path.join(BUILD_DIR, 'itchio-iframe');
+if (!fs.existsSync(itchioDir)) {
+    fs.mkdirSync(itchioDir, { recursive: true });
+}
+
+fs.writeFileSync(path.join(itchioDir, 'index.html'), itchioHtml);
+console.log(`| Vygenerována itchio-iframe verze v: /itchio-iframe/index.html`);
 
 // 4. Aktualizace překladů v js/utils.js pro statické stránky
 const prekladyPoJazycich = {};

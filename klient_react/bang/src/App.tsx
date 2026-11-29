@@ -6,6 +6,8 @@ import { useGame } from './modules/GameContext';
 import WaitingRoom from "./pages/WaitingRoom";
 import AfterGamePage from "./pages/AfterGamePage";
 import { useTranslation } from "react-i18next";
+import config from "./config";
+import FullscreenButton from "./components/FullscreenButton";
 
 // Lazy importy těžkých stránek
 const GamePageWrapper = React.lazy(() => import('./pages/GamePageWrapper'));
@@ -31,21 +33,24 @@ function App() {
   }, [gameState.inGame, gameState.gameStarted]);
 
   return (
-    <Suspense fallback={<WaitingRoom>{t("Načítání...")}</WaitingRoom>}>
-      {gameState.inGame ? (
-        gameState.gameStarted ? (
-          gameState.gameEnded ? (
-            <AfterGamePage />
+    <>
+      <Suspense fallback={<WaitingRoom>{t("Načítání...")}</WaitingRoom>}>
+        {gameState.inGame ? (
+          gameState.gameStarted ? (
+            gameState.gameEnded ? (
+              <AfterGamePage />
+            ) : (
+              <GamePageWrapper />
+            )
           ) : (
-            <GamePageWrapper />
+            <BeforeGameWaiting />
           )
         ) : (
-          <BeforeGameWaiting />
-        )
-      ) : (
-        <SafeLoginPage startedConection={gameState.startedConection} />
-      )}
-    </Suspense>
+          <SafeLoginPage startedConection={gameState.startedConection} />
+        )}
+      </Suspense>
+      {config.showFullscreenButton && <FullscreenButton gameCode={gameState.gameCode} />}
+    </>
   );
 }
 

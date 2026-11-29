@@ -5,8 +5,18 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import csTranslation from './locales/cs.json';
 import enTranslation from './locales/en.json';
 
+import config from './src/config';
+
+const languageDetector = new LanguageDetector();
+languageDetector.addDetector({
+  name: 'appConfig',
+  lookup() {
+    return config.lang;
+  }
+});
+
 i18n
-  .use(LanguageDetector)
+  .use(languageDetector)
   .use(initReactI18next)
   .init({
     supportedLngs: ['cs', 'en'],
@@ -19,7 +29,7 @@ i18n
       escapeValue: false
     },
     detection: {
-      order: ['path', 'localStorage', 'navigator'],
+      order: ['path', 'appConfig', 'localStorage', 'navigator'],
       lookupFromPathIndex: 0, 
       caches: ['localStorage']
     }
