@@ -73,6 +73,15 @@ public class PravidlaBangu implements HerniPravidla{
     private boolean pivoFungujeVzdy;
     private String limitKaret;
     private boolean rychlaHra = false;
+    private long barelProdlevaMs = 10000;
+
+    public void setBarelProdlevaMs(long barelProdlevaMs) {
+        this.barelProdlevaMs = barelProdlevaMs;
+    }
+
+    public long getBarelProdlevaMs() {
+        return barelProdlevaMs;
+    }
     private boolean uzZahralBang = false;
     private boolean hraSkoncila = false;
 
@@ -512,23 +521,47 @@ public class PravidlaBangu implements HerniPravidla{
      * @param poUtoku co udělat po útoku <naKoho, úspěch>
      */
     public void vyvolejAkciBang(Hrac kym, Hrac naKoho, BiConsumer<Hrac, Boolean> poUtoku){
-        boolean melBarel = naKoho.getEfekty().stream().anyMatch(e -> e instanceof BarelEfekt);
+        List<BarelEfekt> barely = naKoho.getEfekty().stream()
+                .filter(e -> e instanceof BarelEfekt)
+                .map(e -> (BarelEfekt) e)
+                .toList();
 
-        if (melBarel) {
-            boolean zachranen = ((BarelEfekt) naKoho.getEfekty().stream().filter(e -> e instanceof BarelEfekt).findFirst().get()).aktivovat(hra, naKoho);
+        vyresitBarely(kym, naKoho, barely, 0, poUtoku);
+    }
 
-            new Timer().schedule(new TimerTask() {
+    /**
+     * Postupně vyhodnocuje efekty barelu.
+     * Pokud některý barel uspěje, útok je odvrácen a další barely se nevyhodnocují.
+     * Pokud všechny selžou, pokračuje se na vyžádání karty Vedle nebo zásah.
+     */
+    private void vyresitBarely(Hrac kym, Hrac naKoho, List<BarelEfekt> barely, int index, BiConsumer<Hrac, Boolean> poUtoku) {
+        if (index >= barely.size()) {
+            vyresitVedleNeboZasah(kym, naKoho, false, poUtoku);
+            return;
+        }
+
+        BarelEfekt barel = barely.get(index);
+        boolean zachranen = barel.aktivovat(hra, naKoho);
+
+        Runnable pokracovani = () -> {
+            synchronized (hra) {
+                if (zachranen) {
+                    vyresitVedleNeboZasah(kym, naKoho, true, poUtoku);
+                } else {
+                    vyresitBarely(kym, naKoho, barely, index + 1, poUtoku);
+                }
+            }
+        };
+
+        if (barelProdlevaMs <= 0) {
+            pokracovani.run();
+        } else {
+            new Timer(true).schedule(new TimerTask() {
                 @Override
                 public void run() {
-                    synchronized (hra) {
-                        vyresitVedleNeboZasah(kym, naKoho, zachranen,poUtoku);
-                    }
+                    pokracovani.run();
                 }
-            }, 10000);
-
-        } else {
-            // Hráč nemá barel
-            vyresitVedleNeboZasah(kym, naKoho, false,poUtoku);
+            }, barelProdlevaMs);
         }
     }
     
