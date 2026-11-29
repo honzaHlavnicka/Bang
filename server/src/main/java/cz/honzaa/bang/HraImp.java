@@ -286,6 +286,10 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
         if (plugin != null) {
             conn.send("typHry:" + plugin.getJmeno());
         }
+        if (herniPravidla != null) {
+            conn.send("podporujeBoty:" + herniPravidla.podporujeBoty());
+            conn.send("maxBotu:" + herniPravidla.getMaximalniPocetBotu());
+        }
 
         if (vrchniObrazekZadniStrany != null) {
             conn.send("obrazekDobiracihoBalicku:" + vrchniObrazekZadniStrany);

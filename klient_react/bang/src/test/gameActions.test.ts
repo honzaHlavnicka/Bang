@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { handleGameMessage, translateServerText, sendGameConfigChange } from '../modules/gameActions';
+import { handleGameMessage, translateServerText, sendGameConfigChange, addBot } from '../modules/gameActions';
 import { gameStateDefault, type GameStateType } from '../modules/GameContext';
 import type { DialogState } from '../modules/DialogContext';
 import type { RefObject } from 'react';
@@ -445,4 +445,53 @@ describe('gameActions - handleGameMessage', () => {
 
     expect(state.inPlayCards).toHaveLength(0);
   });
+
+  it('zpracuje zprávu podporujeBoty a nastaví supportsBots', () => {
+    dispatch('podporujeBoty:true');
+    expect(state.supportsBots).toBe(true);
+
+    dispatch('podporujeBoty:false');
+    expect(state.supportsBots).toBe(false);
+  });
+
+  it('zpracuje zprávu maxBotu a nastaví maxBots', () => {
+    dispatch('maxBotu:4');
+    expect(state.maxBots).toBe(4);
+  });
+
+  it('zpracuje zprávu hraci a novyHrac se zachováním isBot', () => {
+    const playersPayload = JSON.stringify([
+      { id: 1, jmeno: 'Admin', zivoty: 4, pocetKaret: 2, isAdmin: true, isBot: false },
+      { id: 2, jmeno: 'Bot 1', zivoty: 4, pocetKaret: 2, isAdmin: false, isBot: true }
+    ]);
+    dispatch(`hraci:${playersPayload}`);
+
+    expect(state.players).toHaveLength(2);
+    expect(state.players?.[0].isBot).toBe(false);
+    expect(state.players?.[1].isBot).toBe(true);
+
+    const newBotPayload = JSON.stringify({
+      id: 3,
+      jmeno: 'Bot 2',
+      zivoty: 4,
+      pocetKaret: 2,
+      isAdmin: false,
+      isBot: true
+    });
+    dispatch(`novyHrac:${newBotPayload}`);
+
+    expect(state.players).toHaveLength(3);
+    expect(state.players?.[2].isBot).toBe(true);
+  });
+
+  it('addBot odešle pridejBota přes WebSocket s názvem i bez', () => {
+    addBot(socket);
+    expect(socket.send).toHaveBeenCalledWith('pridejBota');
+    expect(posthog.capture).toHaveBeenCalledWith('bot_added', { bot_name: undefined });
+
+    addBot(socket, 'Robot 1');
+    expect(socket.send).toHaveBeenCalledWith('pridejBota:Robot 1');
+    expect(posthog.capture).toHaveBeenCalledWith('bot_added', { bot_name: 'Robot 1' });
+  });
 });
+

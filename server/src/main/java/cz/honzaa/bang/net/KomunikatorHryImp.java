@@ -221,6 +221,12 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
                     posliChybu(hrac, Chyba.HRA_NEPODPORUJE, "$error.hra_nepodporuje_boty");
                     return;
                 }
+                long pocetBotu = hra.getHraci().stream().filter(cz.honzaa.bang.sdk.Hrac::isBot).count();
+                int maxBotu = hra.getHerniPravidla() != null ? hra.getHerniPravidla().getMaximalniPocetBotu() : 5;
+                if (pocetBotu >= maxBotu) {
+                    posliChybu(hrac, Chyba.HRA_NEPODPORUJE, "$error.limit_botu_dosazen");
+                    return;
+                }
                 String botJmeno = null;
                 if (message.startsWith("pridejBota:")) {
                     botJmeno = message.substring("pridejBota:".length()).trim();
@@ -447,6 +453,11 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
             return false;
         }
         if (hra.getHerniPravidla() != null && !hra.getHerniPravidla().podporujeBoty()) {
+            return false;
+        }
+        long pocetBotu = hra.getHraci().stream().filter(cz.honzaa.bang.sdk.Hrac::isBot).count();
+        int maxBotu = hra.getHerniPravidla() != null ? hra.getHerniPravidla().getMaximalniPocetBotu() : 5;
+        if (pocetBotu >= maxBotu) {
             return false;
         }
 

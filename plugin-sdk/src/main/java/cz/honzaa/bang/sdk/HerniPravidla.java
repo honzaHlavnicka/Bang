@@ -202,6 +202,16 @@ public interface HerniPravidla {
     }
 
     /**
+     * Vrátí maximální počet botů, které lze do této hry přidat.
+     * Výchozí implementace vrací 5.
+     * @return maximální počet botů
+     */
+    @PovolenePluginu
+    default public int getMaximalniPocetBotu() {
+        return 5;
+    }
+
+    /**
      * Vrátí schéma konfigurace pravidel pro tuto hru, které si admin může před startem v lobby přizpůsobit.
      * Výchozí implementace vrací null (hra nemá volitelná pravidla).
      * @return schéma konfigurace nebo null

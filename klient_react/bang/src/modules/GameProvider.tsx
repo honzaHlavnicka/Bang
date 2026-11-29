@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { GameContext, gameStateDefault } from "./GameContext";
 import type { GameStateType } from "./GameContext";
-import { handleGameMessage, connectToGame, changePlayerName, chooseCharacter, createGame, startGame, playCard, drawCard, returnToGame, endTurn, fireCard, putCardInPlay, putCardInPlayOnPlayer, clickUIButton, startNewGameAndDeleteThisOne, kickPlayer, sendGameConfigChange } from "./gameActions";
+import { handleGameMessage, connectToGame, changePlayerName, chooseCharacter, createGame, startGame, playCard, drawCard, returnToGame, endTurn, fireCard, putCardInPlay, putCardInPlayOnPlayer, clickUIButton, startNewGameAndDeleteThisOne, kickPlayer, sendGameConfigChange, addBot } from "./gameActions";
 import toast from "react-hot-toast";
 import { useDialog } from "./DialogContext";
 import { notify } from "./notify";
@@ -345,6 +345,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                 if (!isMock) {
                     sendGameConfigChange(ws, key, value);
                 }
+            },
+            addBot: (name) => {
+                if (isMock) mockActions.addBot(name);
+                else addBot(ws, name);
             }
         }}>
             {children}

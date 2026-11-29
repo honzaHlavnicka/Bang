@@ -336,6 +336,30 @@ export const getMockActions = (
                 gameEnded: true,
                 winningPlaces: [[1], [2, 3], [4]]
             }));
+        },
+        addBot: (name?: string) => {
+            setGameState(prev => {
+                const botId = Date.now();
+                const botName = name || `Bot ${(prev.players?.filter(p => p.isBot).length || 0) + 1}`;
+                const newBot = {
+                    id: botId,
+                    name: botName,
+                    role: "odpadlík",
+                    health: 4,
+                    cardsInHand: 4,
+                    character: "",
+                    isCurrentTurn: false,
+                    inPlayCards: [],
+                    isAdmin: false,
+                    isOnline: true,
+                    isBot: true
+                };
+                return {
+                    ...prev,
+                    players: prev.players ? [...prev.players, newBot] : [newBot]
+                };
+            });
+            toast.success("Mock: Bot přidán");
         }
     };
 

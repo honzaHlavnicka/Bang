@@ -207,10 +207,14 @@
     "Hra je otevřena v jiné záložce nebo okně. Chceš přepnout hru sem?": "The game is open in another tab or window. Do you want to switch the game here?",
     "Přepnout hru sem": "Switch game here",
     "Odejít": "Leave",
+    "Přidat bota": "Add bot",
+    "Limit botů dosažen": "Bot limit reached",
+    "Bot": "Bot",
     "error": {
         "nepripojen_ke_hre": "You are not connected to the game.",
         "hra_uz_zahajena": "Game has already started.",
         "hra_nepodporuje_boty": "This game does not support bots.",
+        "limit_botu_dosazen": "Maximum number of bots reached.",
         "hra_nepodporuje": "This game does not support this feature.",
         "karta_neexistuje": "This card does not exist.",
         "karta_neni_hratelna": "This card cannot be played.",
@@ -251,5 +255,7 @@
     "Hra, která slouží k testování, jestli funguje multijazyková podpora. Celý napsaný v JavaScriptu, běžící v Java serveru.": "A game used for testing multi-language support. Entirely written in JavaScript, running in a Java server.",
     "Klasická kovbojská střílečka (Mock)": "Classic cowboy shooter (Mock)",
     "Klasická česká karetní hra (Mock)": "Classic Czech card game (Mock)",
-    "Hrát na celé obrazovce": "Play Fullscreen"
+    "Hrát na celé obrazovce": "Play Fullscreen",
+    "Opravdu chcete vyhodit hráče {{name}}?": "Are you sure you want to kick player {{name}}?",
+    "Vyhodit hráče": "Kick player"
 }

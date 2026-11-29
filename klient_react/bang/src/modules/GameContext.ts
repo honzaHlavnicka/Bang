@@ -61,6 +61,7 @@ export type Player = {
     inPlayCards: Array<CardType> | null;
     isAdmin?: boolean;
     isOnline?: boolean;
+    isBot?: boolean;
 }
 
 export type GameStateType = {
@@ -70,6 +71,8 @@ export type GameStateType = {
     gameEnded: boolean;
     gameTypesAvailable?: Array<{ id: number; name: string; description: string; url: string }>;
     gameTypeName?: string;
+    supportsBots?: boolean;
+    maxBots?: number;
 
     gameCode: string | null;
 
@@ -111,6 +114,8 @@ export const gameStateDefault: GameStateType = {
     gameStarted: false,
     inGame: false,
     gameEnded: false,
+    supportsBots: false,
+    maxBots: 5,
 
     gameCode: "",
     handCards:[],
@@ -148,6 +153,7 @@ export const GameContext = createContext<{
     startNewGameAndDeleteThisOne: () => void;
     kickPlayer: (playerId: number) => void;
     setGameConfigValue: (key: string, value: ConfigValue) => void;
+    addBot: (name?: string) => void;
 
 } | null>(null);
 

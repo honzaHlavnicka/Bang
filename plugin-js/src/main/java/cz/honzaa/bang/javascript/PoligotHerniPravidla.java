@@ -227,6 +227,28 @@ public class PoligotHerniPravidla implements HerniPravidla {
         }
     }
 
+    @Override
+    public boolean podporujeBoty() {
+        if (jsFunkce.hasMember("podporujeBoty")) {
+            Value vysledek = jsFunkce.invokeMember("podporujeBoty");
+            if (vysledek.isBoolean()) {
+                return vysledek.asBoolean();
+            }
+        }
+        return HerniPravidla.super.podporujeBoty();
+    }
+
+    @Override
+    public int getMaximalniPocetBotu() {
+        if (jsFunkce.hasMember("getMaximalniPocetBotu")) {
+            Value vysledek = jsFunkce.invokeMember("getMaximalniPocetBotu");
+            if (vysledek.isNumber()) {
+                return vysledek.asInt();
+            }
+        }
+        return HerniPravidla.super.getMaximalniPocetBotu();
+    }
+
     // --- Úklid paměti ---
     public void znicPravidla() {
         // TODO: zavolat

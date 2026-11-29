@@ -58,6 +58,7 @@ type ServerPlayer = {
     postava?: string;
     isAdmin?: boolean;
     isOnline?: boolean;
+    isBot?: boolean;
     vylozeneKarty?: ServerCard[];
 };
 
@@ -221,6 +222,18 @@ export function handleGameMessage(
             setGameState(prev => ({ ...prev, gameTypeName: payload }));
             break;
         }
+        case "podporujeBoty": {
+            const isSupported = payload.trim().toLowerCase() === "true" || payload.startsWith("true");
+            setGameState(prev => ({ ...prev, supportsBots: isSupported }));
+            break;
+        }
+        case "maxBotu": {
+            const max = parseInt(payload.trim(), 10);
+            if (!isNaN(max)) {
+                setGameState(prev => ({ ...prev, maxBots: max }));
+            }
+            break;
+        }
         case "pripojenKeHre": {
             posthog.capture('game_joined_success');
             setGameState(prev => ({ ...prev, inGame: true }));
@@ -273,6 +286,7 @@ export function handleGameMessage(
                             inPlayCards: inPlayCards,
                             isAdmin: player.isAdmin ?? false,
                             isOnline: player.isOnline ?? true,
+                            isBot: player.isBot ?? existingPlayer?.isBot ?? false,
                         };
                     });
 
@@ -323,6 +337,7 @@ export function handleGameMessage(
                         inPlayCards: inPlayCards,
                         isAdmin: json.isAdmin ?? false,
                         isOnline: json.isOnline ?? true,
+                        isBot: json.isBot ?? existingPlayer?.isBot ?? false,
                     };
 
                     const isMe = prev.playerId === json.id;
@@ -955,6 +970,16 @@ export function startGame(ws: WebSocket | null) {
     if (ws !== null) {
         posthog.capture('game_start_attempt');
         ws.send("zahajeniHry");
+    }
+}
+export function addBot(ws: WebSocket | null, botName?: string) {
+    if (ws !== null) {
+        posthog.capture('bot_added', { bot_name: botName });
+        if (botName) {
+            ws.send("pridejBota:" + botName);
+        } else {
+            ws.send("pridejBota");
+        }
     }
 }
 export function playCard(ws: WebSocket | null, cardId: number) {

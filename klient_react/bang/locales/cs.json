@@ -219,10 +219,14 @@
     "Hra je otevřena v jiné záložce nebo okně. Chceš přepnout hru sem?": "Hra je otevřena v jiné záložce nebo okně. Chceš přepnout hru sem?",
     "Přepnout hru sem": "Přepnout hru sem",
     "Odejít": "Odejít",
+    "Přidat bota": "Přidat bota",
+    "Limit botů dosažen": "Limit botů dosažen",
+    "Bot": "Bot",
     "error": {
         "nepripojen_ke_hre": "Nejsi připojen ke hře.",
         "hra_uz_zahajena": "Hra už byla zahájena.",
         "hra_nepodporuje_boty": "Tato hra nepodporuje boty.",
+        "limit_botu_dosazen": "Byl dosažen maximální počet botů.",
         "hra_nepodporuje": "Tato hra nepodporuje tuto funkci.",
         "karta_neexistuje": "Tato karta neexistuje.",
         "karta_neni_hratelna": "Tato karta není hratelná.",
@@ -263,5 +267,7 @@
     "Hra, která slouží k testování, jestli funguje multijazyková podpora. Celý napsaný v JavaScriptu, běžící v Java serveru.": "Hra, která slouží k testování, jestli funguje multijazyková podpora. Celý napsaný v JavaScriptu, běžící v Java serveru.",
     "Klasická kovbojská střílečka (Mock)": "Klasická kovbojská střílečka (Mock)",
     "Klasická česká karetní hra (Mock)": "Klasická česká karetní hra (Mock)",
-    "Hrát na celé obrazovce": "Hrát na celé obrazovce"
+    "Hrát na celé obrazovce": "Hrát na celé obrazovce",
+    "Opravdu chcete vyhodit hráče {{name}}?": "Opravdu chcete vyhodit hráče {{name}}?",
+    "Vyhodit hráče": "Vyhodit hráče"
 }

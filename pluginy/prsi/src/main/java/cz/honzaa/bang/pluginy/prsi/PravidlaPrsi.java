@@ -260,5 +260,10 @@ public class PravidlaPrsi implements HerniPravidla{
     public boolean podporujeBoty() {
         return true;
     }
+
+    @Override
+    public int getMaximalniPocetBotu() {
+        return 4;
+    }
 }
 

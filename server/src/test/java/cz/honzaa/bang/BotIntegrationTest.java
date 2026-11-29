@@ -28,14 +28,25 @@ public class BotIntegrationTest {
 
     private static class TestHerniPravidla implements HerniPravidla {
         private final boolean podporujeBoty;
+        private final int maxBotu;
 
         public TestHerniPravidla(boolean podporujeBoty) {
+            this(podporujeBoty, 5);
+        }
+
+        public TestHerniPravidla(boolean podporujeBoty, int maxBotu) {
             this.podporujeBoty = podporujeBoty;
+            this.maxBotu = maxBotu;
         }
 
         @Override
         public boolean podporujeBoty() {
             return podporujeBoty;
+        }
+
+        @Override
+        public int getMaximalniPocetBotu() {
+            return maxBotu;
         }
 
         @Override
@@ -61,10 +72,16 @@ public class BotIntegrationTest {
     private static class TestPlugin implements HerniPlugin {
         private final String jmeno;
         private final boolean podporujeBoty;
+        private final int maxBotu;
 
         public TestPlugin(String jmeno, boolean podporujeBoty) {
+            this(jmeno, podporujeBoty, 5);
+        }
+
+        public TestPlugin(String jmeno, boolean podporujeBoty, int maxBotu) {
             this.jmeno = jmeno;
             this.podporujeBoty = podporujeBoty;
+            this.maxBotu = maxBotu;
         }
 
         @Override
@@ -75,7 +92,7 @@ public class BotIntegrationTest {
         public String getURLPravidel() { return ""; }
         @Override
         public HerniPravidla vytvor(Hra hra) {
-            return new TestHerniPravidla(podporujeBoty);
+            return new TestHerniPravidla(podporujeBoty, maxBotu);
         }
     }
 
@@ -168,5 +185,45 @@ public class BotIntegrationTest {
         komBezBotu.prislaZprava(mockConn, "pridejBota:BotVTestu");
         assertEquals(1, komBezBotu.getHra().getHraci().size(), "V lobby by měl zůstat pouze 1 hráč");
         verify(mockConn).send(contains("hra_nepodporuje_boty"));
+    }
+
+    @Test
+    public void testNactiHruPosilaPodporuBotuAMaxBotu() {
+        WebSocket mockConn = mock(WebSocket.class);
+        when(mockConn.isOpen()).thenReturn(true);
+        komunikator.novyHrac(mockConn);
+        komunikator.nactiHru(mockConn);
+
+        verify(mockConn).send("podporujeBoty:true");
+        verify(mockConn).send(startsWith("maxBotu:"));
+    }
+
+    @Test
+    public void testNactiHruHraBezBotu() {
+        KomunikatorHryImp komBezBotu = KomunikatorHryImp.vytvor(mockServer, 888888, typHryBezBotu);
+        WebSocket mockConn = mock(WebSocket.class);
+        when(mockConn.isOpen()).thenReturn(true);
+        komBezBotu.novyHrac(mockConn);
+        komBezBotu.nactiHru(mockConn);
+
+        verify(mockConn).send("podporujeBoty:false");
+        verify(mockConn).send(startsWith("maxBotu:"));
+    }
+
+    @Test
+    public void testLimitBotu() {
+        int typHryLimit2 = SpravceHernichPravidel.pridejPlugin(new TestPlugin("TestLimit2", true, 2));
+        KomunikatorHryImp komLimit = KomunikatorHryImp.vytvor(mockServer, 777777, typHryLimit2);
+        WebSocket mockConnAdmin2 = mock(WebSocket.class);
+        when(mockConnAdmin2.isOpen()).thenReturn(true);
+        komLimit.novyHrac(mockConnAdmin2);
+
+        assertTrue(komLimit.pridejBota("Bot 1"), "1. bot by měl projít");
+        assertTrue(komLimit.pridejBota("Bot 2"), "2. bot by měl projít");
+        assertFalse(komLimit.pridejBota("Bot 3"), "3. bot by měl být odmítnut kvůli limitu 2");
+
+        // Test přes zprávu protokolu
+        komLimit.prislaZprava(mockConnAdmin2, "pridejBota:Bot 4");
+        verify(mockConnAdmin2).send(contains("limit_botu_dosazen"));
     }
 }
