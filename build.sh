@@ -8,6 +8,56 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="$SCRIPT_DIR/build"
 PLUGINS_DIR="$BUILD_DIR/pluginy"
 
+# Načti .env soubor pokud existuje
+if [ -f "$SCRIPT_DIR/.env" ]; then
+    set -a
+    source "$SCRIPT_DIR/.env"
+    set +a
+elif [ -f "$SCRIPT_DIR/../.env" ]; then
+    set -a
+    source "$SCRIPT_DIR/../.env"
+    set +a
+fi
+
+if [ -n "$ZAHRNUTE_PLUGINY" ] && [ -n "$VYRAZENE_PLUGINY" ]; then
+    echo "❌ Chyba v konfiguraci: Může být nastaveno pouze ZAHRNUTE_PLUGINY nebo VYRAZENE_PLUGINY, nikoliv obojí!"
+    exit 1
+fi
+
+normalize_plugin_name() {
+    echo "$1" | tr '[:upper:]' '[:lower:]' | sed 's/í/i/g; s/š/s/g; s/_/-/g' | xargs
+}
+
+should_include_plugin() {
+    local name="$1"
+    local norm_name
+    norm_name=$(normalize_plugin_name "$name")
+
+    if [ -n "$ZAHRNUTE_PLUGINY" ]; then
+        IFS=',' read -ra ADDR <<< "$ZAHRNUTE_PLUGINY"
+        for item in "${ADDR[@]}"; do
+            local clean_item
+            clean_item=$(normalize_plugin_name "$item")
+            if [ "$clean_item" = "$norm_name" ] || [ "$clean_item" = "${norm_name//-/}" ] || [ "${clean_item//-/}" = "$norm_name" ]; then
+                return 0
+            fi
+        done
+        return 1
+    elif [ -n "$VYRAZENE_PLUGINY" ]; then
+        IFS=',' read -ra ADDR <<< "$VYRAZENE_PLUGINY"
+        for item in "${ADDR[@]}"; do
+            local clean_item
+            clean_item=$(normalize_plugin_name "$item")
+            if [ "$clean_item" = "$norm_name" ] || [ "$clean_item" = "${norm_name//-/}" ] || [ "${clean_item//-/}" = "$norm_name" ]; then
+                return 1
+            fi
+        done
+        return 0
+    else
+        return 0
+    fi
+}
+
 # Pokud je zadán parametr 's', pouze spusť existující build bez kompilace
 if [ "$1" = "s" ]; then
     if [ -f "$BUILD_DIR/start.sh" ]; then
@@ -72,22 +122,29 @@ for jar in pluginy/*/target/*.jar; do
         filename=$(basename "$jar")
         if [[ ! "$filename" =~ ^original- && ! "$filename" =~ -sources\.jar$ && ! "$filename" =~ -javadoc\.jar$ ]]; then
             plugin_name=$(echo "$filename" | sed -E 's/-[0-9].*\.jar$//')
-            cp "$jar" "$PLUGINS_DIR/${plugin_name}.jar"
-            echo "   -> Nalezen a zkopírován Java plugin: ${plugin_name}.jar"
+            if should_include_plugin "$plugin_name"; then
+                cp "$jar" "$PLUGINS_DIR/${plugin_name}.jar"
+                echo "   -> Zkopírován Java plugin: ${plugin_name}.jar"
+            else
+                echo "   -> Přeskočen (vyřazen) Java plugin: ${plugin_name}.jar"
+            fi
         fi
     fi
 done
 
-# --- NOVÉ: Kopírování skriptovaných (JS/Python) pluginů ---
+# --- Kopírování skriptovaných (JS/Python) pluginů ---
 echo "📋 Kopíruji skriptované pluginy..."
 # Projde všechny podsložky ve složce pluginy/
 for d in pluginy/*/; do
     # Pokud složka obsahuje plugin.json, považujeme ji za platný skriptovaný plugin
     if [ -f "${d}plugin.json" ]; then
         PLUGIN_NAME=$(basename "$d")
-        echo "   -> Nalezen skriptovaný plugin: $PLUGIN_NAME"
-        # Zkopíruje celou složku i se všemi .js soubory
-        cp -r "$d" "$PLUGINS_DIR/$PLUGIN_NAME"
+        if should_include_plugin "$PLUGIN_NAME"; then
+            cp -r "$d" "$PLUGINS_DIR/$PLUGIN_NAME"
+            echo "   -> Zkopírován skriptovaný plugin: $PLUGIN_NAME"
+        else
+            echo "   -> Přeskočen (vyřazen) skriptovaný plugin: $PLUGIN_NAME"
+        fi
     fi
 done
 

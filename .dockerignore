@@ -1,0 +1,22 @@
+# Git & metadata
+.git
+.gitignore
+.github
+
+# Maven build artifacts
+**/target/
+build/
+
+# Node & frontend build artifacts
+**/node_modules/
+klient_react/bang/dist/
+klient_react/bang/.vite/
+
+# Environment & deployment secrets
+.env
+.env.deploy
+*.local
+
+# Logs & scratch
+*.log
+test.sh

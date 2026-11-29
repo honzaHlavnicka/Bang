@@ -1,0 +1,31 @@
+# ==========================================
+# 1. STAGE: Kompilace React klienta
+# ==========================================
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+# Instalace závislostí
+COPY klient_react/bang/package.json klient_react/bang/package-lock.json ./
+RUN npm ci
+
+# Zkopírování zdrojových kódů klienta
+COPY klient_react/bang ./
+
+# Sestavení produkční verze (Vite + postbuild.js pro i18n a iframe)
+RUN npm run build
+
+# ==========================================
+# 2. STAGE: Nginx produkční server
+# ==========================================
+FROM nginx:alpine
+
+# Nahrazení výchozí konfigurace Nginxu
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+
+# Zkopírování vygenerovaných statických souborů z builderu
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

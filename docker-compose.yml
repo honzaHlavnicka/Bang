@@ -1,0 +1,34 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: bang_server
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - SERVER_PORT=8080
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-heslo123}
+      - ZAHRNUTE_PLUGINY=${ZAHRNUTE_PLUGINY:-}
+      - VYRAZENE_PLUGINY=${VYRAZENE_PLUGINY:-}
+    networks:
+      - bang_net
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    container_name: bang_web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:80"
+    depends_on:
+      - server
+    networks:
+      - bang_net
+
+networks:
+  bang_net:
+    driver: bridge

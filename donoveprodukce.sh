@@ -1,0 +1,70 @@
+#!/bin/bash
+set -e
+
+# Adresář skriptu (kořen projektu)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Výchozí konfigurace cílového VPS (lze přetížit přes .env.deploy)
+VPS_USER="honza"
+VPS_HOST="127.0.0.1"
+VPS_PATH="~/bang-docker"
+
+# Načtení .env.deploy pokud existuje
+if [ -f "$SCRIPT_DIR/.env.deploy" ]; then
+    echo "📝 Načítám nastavení z .env.deploy..."
+    set -a
+    source "$SCRIPT_DIR/.env.deploy"
+    set +a
+fi
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "🚀 Nasazení Bang do Dockeru na VPS: $VPS_USER@$VPS_HOST"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+# 1. Kontrola SSH spojení
+echo "🔍 Ověřuji SSH spojení se serverem..."
+if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "$VPS_USER@$VPS_HOST" "exit" >/dev/null 2>&1; then
+    echo "❌ Chyba: K serveru $VPS_USER@$VPS_HOST se nelze připojit přes SSH."
+    echo "   Zkontrolujte IP/doménu v .env.deploy a nastavení SSH klíčů."
+    exit 1
+fi
+echo "✅ SSH spojení navázáno."
+
+# 2. Vytvoření cílového adresáře na VPS
+echo "📁 Příprava adresáře $VPS_PATH na VPS..."
+ssh "$VPS_USER@$VPS_HOST" "mkdir -p $VPS_PATH"
+
+# 3. Synchronizace souborů přes rsync
+echo "📦 Synchronizuji zdrojové kódy a Docker konfiguraci..."
+rsync -avz --delete \
+    --exclude='.git' \
+    --exclude='node_modules' \
+    --exclude='target' \
+    --exclude='dist' \
+    --exclude='build' \
+    --exclude='.vite' \
+    --exclude='*.log' \
+    --exclude='.env.deploy' \
+    "$SCRIPT_DIR/" "$VPS_USER@$VPS_HOST:$VPS_PATH/"
+
+# 4. Spuštění Docker Compose sestavení a restartu na VPS
+echo "🐳 Spouštím sestavení a start Docker kontejnerů na VPS..."
+ssh "$VPS_USER@$VPS_HOST" "
+    cd $VPS_PATH
+    if ! command -v docker &> /dev/null; then
+        echo '❌ Chyba: Docker není na cílovém VPS nainstalován!'
+        exit 1
+    fi
+    docker compose up -d --build --remove-orphans
+    echo '✅ Kontejnery běží:'
+    docker compose ps
+"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "✨ Nasazení na VPS bylo úspěšně dokončeno!"
+echo ""
+echo "💡 Nezapomeňte mít v Caddyfile na VPS nakonfigurované směrování:"
+echo "   bang.honzaa.cz {"
+echo "       reverse_proxy localhost:8000"
+echo "   }"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

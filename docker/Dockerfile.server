@@ -1,0 +1,60 @@
+# ==========================================
+# 1. STAGE: Kompilace Java serveru a pluginů
+# ==========================================
+FROM maven:3.9.9-eclipse-temurin-21 AS builder
+
+WORKDIR /build
+
+# Zkopírování zdrojových kódů Java backendu a pluginů
+COPY pom.xml ./
+COPY plugin-sdk ./plugin-sdk
+COPY plugin-js ./plugin-js
+COPY server ./server
+COPY pluginy ./pluginy
+
+# Sestavení projektu
+RUN mvn clean package -DskipTests -q
+
+# Příprava adresáře se serverem a všemi zkompilovanými pluginy
+RUN mkdir -p /staging/all_plugins && \
+    cp server/target/server-*.jar /staging/server.jar && \
+    for jar in pluginy/*/target/*.jar; do \
+        if [ -f "$jar" ]; then \
+            filename=$(basename "$jar"); \
+            if [[ ! "$filename" =~ ^original- && ! "$filename" =~ -sources\.jar$ && ! "$filename" =~ -javadoc\.jar$ ]]; then \
+                plugin_name=$(echo "$filename" | sed -E 's/-[0-9].*\.jar$//'); \
+                cp "$jar" "/staging/all_plugins/${plugin_name}.jar"; \
+            fi; \
+        fi; \
+    done && \
+    for d in pluginy/*/; do \
+        if [ -f "${d}plugin.json" ]; then \
+            plugin_name=$(basename "$d"); \
+            cp -r "$d" "/staging/all_plugins/$plugin_name"; \
+        fi; \
+    done
+
+# ==========================================
+# 2. STAGE: Malé běhové prostředí
+# ==========================================
+FROM eclipse-temurin:21-jre-jammy
+
+WORKDIR /app
+
+# Vytvoření neprivilegovaného uživatele
+RUN useradd -m -u 1000 appuser && \
+    mkdir -p /app/pluginy /app/all_plugins && \
+    chown -R appuser:appuser /app
+
+# Zkopírování artefaktů z builderu
+COPY --from=builder --chown=appuser:appuser /staging/server.jar /app/server.jar
+COPY --from=builder --chown=appuser:appuser /staging/all_plugins /app/all_plugins
+COPY --chown=appuser:appuser docker/entrypoint.sh /app/entrypoint.sh
+
+RUN chmod +x /app/entrypoint.sh
+
+USER appuser
+
+EXPOSE 8080
+
+ENTRYPOINT ["/app/entrypoint.sh"]
