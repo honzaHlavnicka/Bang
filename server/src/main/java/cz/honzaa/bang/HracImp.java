@@ -849,7 +849,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
     @Override
     @PovolenePluginu
     public boolean jeZivy() {
-        return zivoty > 0;
+        return maximumZivotu > 0 ? zivoty > 0 : true;
     }
 
     @Override

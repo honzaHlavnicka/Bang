@@ -212,6 +212,6 @@ describe('BeforeGameWaiting Component', () => {
 
     render(<BeforeGameWaiting />);
 
-    expect(screen.getByText(/🤖 Bot/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Bot$/i)).toBeInTheDocument();
   });
 });
