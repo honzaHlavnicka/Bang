@@ -215,6 +215,7 @@ README.html
 .env.local
 .env.*.local
 !.env.example
+.env.deploy
 
 # Node dependencies and build artifacts
 node_modules/
