@@ -216,7 +216,8 @@ V každém Python pluginu jsou automaticky dostupné:
 * **`ZastupnaKarta`** (`ZastupnaKarta.nahodna`, `ZastupnaKarta.zivot`, `ZastupnaKarta.smrt`)
 
 Pro plné našeptávání v PyCharm / VS Code použijte připravený typový stub:
-* **[bang_sdk.pyi](../types/bang_sdk.pyi)**
+* **[bang_sdk.pyi](../types/bang_sdk.pyi)**  
+  *(generováno automaticky ze SDK: `mvn -pl plugin-sdk,plugin-js -am process-classes -Pgenerate-types`; synchronizaci hlídá `PolyglotIntegrityTest`)*
 
 ---
 

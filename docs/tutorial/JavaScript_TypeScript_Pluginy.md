@@ -217,7 +217,8 @@ Každý skript má v globálním prostoru k dispozici:
 ## VII. Vývoj v TypeScriptu
 
 Pro našeptávání (IntelliSense) a kontrolu typů doporučujeme TypeScript a typové definice:
-* **[bang-sdk.d.ts](../types/bang-sdk.d.ts)**
+* **[bang-sdk.d.ts](../types/bang-sdk.d.ts)**  
+  *(generováno automaticky ze SDK: `mvn -pl plugin-sdk,plugin-js -am process-classes -Pgenerate-types`; synchronizaci hlídá `PolyglotIntegrityTest`)*
 
 ### `tsconfig.json`
 ```json
