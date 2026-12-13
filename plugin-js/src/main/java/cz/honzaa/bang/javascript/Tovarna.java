@@ -25,6 +25,11 @@ import java.util.Set;
 /**
  * Továrna pro vytváření plně izolovaných a bezpečných GraalVM Polyglot kontextů
  * pro JavaScript i Python pluginy z nedůvěryhodných zdrojů.
+ * <p>
+ * <b>VAROVÁNÍ před povolením veřejného uploadu pluginů:</b> GraalVM Community Edition
+ * nepodporuje tvrdý limit alokované paměti (RAM) na jednotlivý kontext ({@code MaxHeapMemory}
+ * je pouze v Oracle GraalVM). Útočník může v jedné JVM vyvolat {@code OutOfMemoryError}.
+ * Před otevřením uploadu neznámých pluginů je nutné dořešit paměťovou izolaci.
  *
  * @author honza
  */

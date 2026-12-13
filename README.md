@@ -207,6 +207,10 @@ Plugin zkompiluj do `.jar` a vlož do složky `/pluginy/` — server ho načte a
 📖 **Návod pro Python pluginy:** [docs/tutorial/Python_Pluginy.md](docs/tutorial/Python_Pluginy.md)  
 📚 **API dokumentace:** [bang.honzaa.cz/apidocs](https://bang.honzaa.cz/apidocs)
 
+> [!WARNING]
+> **Před povolením veřejného uploadu cizích JS/Python pluginů je potřeba dořešit izolaci paměti (RAM).**  
+> Aktuální GraalVM Community Edition sandbox blokuje I/O, síť, vlákna, reflection a omezuje čas/počet příkazů, ale neumí omezit maximální alokovanou paměť na jeden kontext (`OutOfMemoryError` může shodit celou JVM). Před otevřením uploadu neznámých pluginů uživatelům je nutné vyřešit paměťovou izolaci (např. oddělený worker proces/kontejner s limity OS nebo Oracle GraalVM `MaxHeapMemory`).
+
 ---
 
 ## Dokumentace

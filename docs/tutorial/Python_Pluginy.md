@@ -226,3 +226,6 @@ Pro plné našeptávání v PyCharm / VS Code použijte připravený typový stu
 * **Žádný přístup mimo hru:** `open()`, `os.listdir()`, `os.system()`, `subprocess`, `socket`, `threading`, `ctypes`, `java.type()` i `polyglot.eval()` jsou zablokovány. `os.environ` je vždy prázdný (`{}`).
 * **Povolená čistá Python stdlib:** `math`, `random`, `json`, `collections`, `itertools`, `functools`, `re`, `dataclasses`, `enum` apod. fungují normálně.
 * **Ochrana proti zacyklení:** každé volání má vlastní limit počtu operací a časový limit; při ukončení hry (`hra.ukoncit()`) se Python kontext uvolní z paměti.
+
+> [!WARNING]
+> **Provozovatelé serveru:** GraalPy / GraalVM Community Edition neumí omezit maximální alokovanou paměť (RAM) pro jednotlivý skriptový kontext. Před povolením veřejného nahrávání cizích pluginů je potřeba dořešit paměťovou izolaci (např. spouštění v odděleném procesu/kontejneru nebo Oracle GraalVM `MaxHeapMemory`).

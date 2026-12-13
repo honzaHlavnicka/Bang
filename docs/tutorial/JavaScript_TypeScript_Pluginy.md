@@ -253,3 +253,6 @@ Aby server mohl bezpečně spouštět libovolný cizí plugin:
 * Každé volání má vlastní limit počtu operací (resetuje se před každým tahem/událostí) i časový limit – nekonečné smyčky jsou okamžitě přerušeny a škodlivý kontext odstaven.
 * Výstup `console.log` a velikost síťových zpráv jsou omezeny proti zahlcení serveru.
 * Při ukončení hry (`hra.ukoncit()`) se sandbox i všechny naplánované časovače automaticky uvolní.
+
+> [!WARNING]
+> **Provozovatelé serveru:** GraalVM Community Edition neumí omezit maximální alokovanou paměť (RAM) pro jednotlivý skriptový kontext. Před povolením veřejného nahrávání cizích pluginů je potřeba dořešit paměťovou izolaci (např. spouštění v odděleném procesu/kontejneru nebo Oracle GraalVM `MaxHeapMemory`).
