@@ -419,19 +419,26 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
     }
 
     @Override
+    @PovolenePluginu
     public boolean isUkoncena() {
         return ukoncena;
     }
 
     @Override
+    @PovolenePluginu
     public void ukoncit() {
         if(ukoncena){
             return;
         }
         ukoncena = true;
         spravceTahu = null;
-        // TODO: úklid
-        
+        if (herniPravidla != null) {
+            try {
+                herniPravidla.znicPravidla();
+            } catch (Exception e) {
+                logger.error("Chyba při úklidu herních pravidel: {}", e.getMessage(), e);
+            }
+        }
     }
 
 }

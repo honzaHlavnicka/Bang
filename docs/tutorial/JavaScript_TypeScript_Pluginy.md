@@ -1,8 +1,8 @@
 # Vývoj JavaScript a TypeScript pluginů
 
-Tento návod vás provede procesem tvorby vlastního pluginu pro herní engine v **JavaScriptu** nebo **TypeScriptu**. 
+Tento návod vás provede procesem tvorby vlastního pluginu pro herní engine v **JavaScriptu** nebo **TypeScriptu**.
 
-Engine využívá GraalVM Polyglot k bezpečnému spouštění JS/TS kódu přímo v sandboxu na serveru.
+Engine využívá GraalVM Polyglot v přísném sandboxu – bez přístupu k disku, síti, procesům, vláknům, proměnným prostředí ani Java classloaderu – takže lze bezpečně spouštět i nedůvěryhodné pluginy třetích stran.
 
 ---
 
@@ -10,8 +10,9 @@ Engine využívá GraalVM Polyglot k bezpečnému spouštění JS/TS kódu pří
 
 Každý JavaScriptový plugin musí být umístěn ve své vlastní podsložce v adresáři `pluginy/` (např. `pluginy/moje-hra-js/`) a musí obsahovat minimálně dva soubory:
 
-1. **`plugin.json`** – Soubor s metadaty pluginu.
-2. **Hlavní skript** (např. `main.js` nebo zkompilovaný `dist/main.js`) – Soubor obsahující logiku hry.
+1. **`plugin.json`** – Soubor s metadaty pluginu (max. 64 KB).
+2. **Hlavní skript** (např. `main.js` nebo zkompilovaný `dist/main.js`, max. 1 MB) – musí ležet uvnitř složky pluginu.
+3. *(Volitelně)* **`locales/cs.json`**, **`locales/en.json`** – překlady pro lokalizační klíče začínající znakem `$`.
 
 ### Ukázka `plugin.json`
 ```json
@@ -26,82 +27,166 @@ Každý JavaScriptový plugin musí být umístěn ve své vlastní podsložce v
 ```
 
 * **`nazev`**: Název hry zobrazený v nabídce.
-* **`jazyk`**: Musí být `"js"`.
-* **`spousteciSoubor`**: Relativní cesta k hlavnímu JavaScriptovému souboru.
+* **`jazyk`**: `"js"` (případně `"javascript"`).
+* **`spousteciSoubor`**: Relativní cesta k hlavnímu JS souboru uvnitř složky pluginu (výchozí `"main.js"`).
 
 ---
 
 ## II. Hlavní objekt `PravidlaPluginu`
 
-Hlavní spouštěcí soubor musí v globálním prostoru nadefinovat objekt jménem **`PravidlaPluginu`**. Tento objekt funguje jako adaptér na rozhraní `HerniPravidla` v Javě a slouží k řízení životního cyklu hry.
+Hlavní skript definuje v globálním prostoru objekt (nebo třídu) jménem **`PravidlaPluginu`**. Funguje jako adaptér na rozhraní `HerniPravidla` v Javě.
+
+### Přirozená práce s kolekcemi
+Java seznamy (`hra.getHraci()`, `hrac.getKarty()`, ...) podporují přirozený JavaScript:
+```javascript
+for (const hrac of hra.getHraci()) {
+    const pocet = hrac.getKarty().length;
+    const prvniKarta = hrac.getKarty()[0];
+}
+```
 
 ### Základní životní cyklus v JS
 ```javascript
 const PravidlaPluginu = {
-    // Vrátí pole karet, které se mají zamíchat do balíčku
-    getKartyDoBalicku: function() {
+    // Volitelná předherní konfigurace pro admina v lobby
+    getKonfiguracniSchema() {
+        return {
+            sekce: [{
+                id: "pravidla",
+                nazev: "Pravidla",
+                polozky: [
+                    { id: "POCET_KARET", typ: "NUMBER", nazev: "Počet karet", vychozi: 4, min: 2, max: 8, krok: 1 },
+                    { id: "CERVENA_ZA_CTYRI", typ: "BOOLEAN", nazev: "Červená sedma za 4", vychozi: true }
+                ]
+            }]
+        };
+    },
+
+    aplikujKonfiguraci(hra, config) {
+        pocetKaret = config.getInt("POCET_KARET", 4);
+        cervenaZaCtyri = config.getBoolean("CERVENA_ZA_CTYRI", true);
+    },
+
+    // Vrátí pole karet, které se zamíchají do balíčku (dostává parametr hra)
+    getKartyDoBalicku(hra) {
         return [
             vytvorKartu("CERVENE", "ESO"),
             vytvorKartu("ZELENE", "SEDMA")
         ];
     },
 
-    // Příprava hráčů na začátku hry (např. rozdání karet)
-    pripravitHrace: function(hra, hrac) {
-        for (let i = 0; i < 4; i++) {
+    pripravitHrace(hra, hrac) {
+        for (let i = 0; i < pocetKaret; i++) {
             hrac.lizni();
         }
     },
 
-    // Akce po spuštění hry (např. otočení první karty na stůl)
-    poSpusteniHry: function(hra) {
+    poSpusteniHry(hra) {
         hra.otocVrchniKartu();
     },
 
-    // Reakce na odehrání tahu hráčem
-    poOdehrani: function(hra, kym) {
+    poOdehrani(hra, kym) {
         hra.getSpravceTahu().dalsiHracSUpozornenim();
     },
 
-    // Volitelné: zda si hráč může líznout kartu
-    hracChceLiznout: function(hra, hrac) {
+    hracChceLiznout(hra, hrac) {
         if (hrac.jeNaTahu()) {
             hrac.lizni();
             hra.getSpravceTahu().dalsiHracSUpozornenim();
             return true;
         }
         return false;
+    },
+
+    // Viditelné prvky UI (lze použít globální UIPrvek i řetězce)
+    getViditelnePrvky() {
+        return [UIPrvek.ODHAZOVACI_BALICEK, UIPrvek.DOBIRACI_BALICEK];
     }
 };
 ```
 
 ---
 
-## III. Implementace karet a efektů
+## III. Karty, vlastní data a chyby zahrání
 
-Karta v JavaScriptu je běžný objekt, který se na základě přítomnosti určitých metod automaticky mapuje na příslušný typ Java karty:
-* **Hratelná karta** – obsahuje metodu `odehrat(hra, kym)`
-* **Vyložitelná karta** – obsahuje metodu `vylozit(predKoho, kym)` a případně implementuje metody rozhraní `Efekt` (např. `getBonusDosahu`, `naZacatekTahu` apod.)
+Karta v JS je běžný objekt. Engine typ karty pozná podle přítomnosti metod:
+* **Hratelná karta** – má metodu `odehrat(hra, kym, karta)`
+* **Vyložitelná karta** – má metodu `vylozit(predKoho, kym, hra)` a volitelně metody rozhraní `Efekt` (`getBonusDosahu`, `naZacatekTahu`, ...)
+* **Hybridní karta** – má obojí
 
-### Příklad tvorby karty:
+Jméno a obrázek lze definovat metodami (`getJmeno()`, `getObrazek()`) nebo přímo vlastnostmi (`jmeno`, `obrazek`).
+
+### Přístup k vlastním vlastnostem karty (`Nastroje.data`)
+Když vám engine předá kartu zpět (např. v `muzeZahrat(hra, co, kdo)` nebo `hra.otocVrchniKartu()`), dostanete Java objekt `Karta`. K původnímu JS objektu s vašimi vlastnostmi (`barva`, `hodnota`, ...) se dostanete přímo přes `Nastroje.data(karta)` nebo `karta.getData()`:
+
 ```javascript
-function vytvorKartu(barva, hodnota) {
+muzeZahrat(hra, co, kdo) {
+    const info = Nastroje.data(co);
+    if (!info) return false;
+    return info.barva === aktivniBarva || info.hodnota === aktivniHodnota;
+}
+```
+
+### Vlastní chybová hláška při zamítnutí karty (`Nastroje.nejdeZahrat`)
+Místo obyčejného `return false` můžete hráči poslat přesný důvod (nebo překladový klíč):
+```javascript
+odehrat(hra, kym) {
+    if (pocetNaLiznuti > 0 && this.hodnota !== "SEDMA") {
+        Nastroje.nejdeZahrat(Chyba.KARTA_NEJDE_ZAHRAT, "Na sedmu musíš hrát jedině sedmu!");
+    }
+    return true;
+}
+```
+
+---
+
+## IV. Asynchronní dialogy (`thenAccept` i `async`/`await`)
+
+Všechny dialogové metody na komunikátoru (`pozadejOVyberMoznosti`, `pozadejOKarty`, `pozadejOHrace`, `pozadejOText`) vracejí bezpečný `PolyglotSlib`, který podporuje jak `.thenAccept(...)`, tak nativní JS `async`/`await`:
+
+```javascript
+// Styl 1: callback
+hra.getKomunikator()
+    .pozadejOVyberMoznosti(kym, ["Kule", "Zelené", "Červené", "Žaludy"], "Vyber barvu", false)
+    .thenAccept((odpoved) => {
+        aktivniBarva = odpoved;
+        hra.getSpravceTahu().dalsiHracSUpozornenim();
+    });
+
+// Styl 2: async / await (ideální pro řetězení více dialogů)
+async function zahrajCatBalou(hra, kym) {
+    const cilId = await hra.getKomunikator().pozadejOHrace(kym, hra.getHrajiciHraci(), "Vyber cíl", 1, 1, true);
+    const cil = hra.getHrac(parseInt(cilId, 10));
+    if (!cil) return;
+    const kartaId = await hra.getKomunikator().pozadejOKarty(kym, cil.getKarty(), "Vyber kartu", 1, 1, false);
+    // ...
+}
+```
+
+---
+
+## V. AI Boti v JavaScriptu
+
+Pro podporu botů nastavte `podporujeBoty: true` a implementujte `vytvorBota(hra, hrac)` (pokud `vytvorBota` vynecháte, použije se výchozí bot enginu):
+
+```javascript
+podporujeBoty: true,
+
+vytvorBota(hra, hrac) {
     return {
-        barva: barva,
-        hodnota: hodnota,
-
-        getJmeno: function() {
-            return "Karta " + hodnota + " " + barva;
+        casMeziTahy: 350,
+        naTahu(hra, ja) {
+            for (const karta of ja.getKarty()) {
+                if (PravidlaPluginu.muzeZahrat(hra, karta, ja)) {
+                    ja.odehranaKarta(String(karta.getId()));
+                    return;
+                }
+            }
+            ja.lizniKontrolovane();
         },
-        
-        getObrazek: function() {
-            return "cesta_k_obrazku";
-        },
-
-        // Hratelná karta: volá se při zahrání z ruky
-        odehrat: function(hra, kym) {
-            hra.getKomunikator().posliStavovouZpravu(kym.getJmeno() + " zahrál " + this.getJmeno());
-            return true; // true = karta byla úspěšně odehrána
+        pozadavekNaMoznosti(hra, ja, moznosti, nadpis) {
+            // Můžete vrátit přímo číslo nebo řetězec s indexem
+            return 0;
         }
     };
 }
@@ -109,110 +194,61 @@ function vytvorKartu(barva, hodnota) {
 
 ---
 
-## IV. Vývoj v TypeScriptu
+## VI. Globální objekty a `Nastroje`
 
-Pro usnadnění vývoje, našeptávání (IntelliSense) a typovou kontrolu doporučujeme psát pluginy v TypeScriptu.
+Každý skript má v globálním prostoru k dispozici:
+* **`Nastroje`**:
+  * `vytvorEfekt(obj)`, `vytvorRoli(nazev)`, `vytvorPostavu(obj)`, `vytvorKartu(obj)`
+  * `vytvorMoznostKolaStesti(nazev, barva, id, velikost)`
+  * `vytvorKonfiguraci(schemaObj)`, `vytvorVychozihoBota()`
+  * `data(kartaNeboPostavaNeboEfekt)` / `rozbal(...)` – přístup k původnímu JS objektu
+  * `jeHratelna(karta)`, `jeVylozitelna(karta)`
+  * `lokalizuj(klic, { param: hodnota })` – bezpečné sestavení lokalizačního řetězce
+  * `nejdeZahrat(zprava)` / `nejdeZahrat(Chyba.X, zprava)`
+  * `naplanuj(ms, () => ...)` / `zrusPlan(id)` – bezpečný časovač (max. 30 s, ruší se při ukončení hry)
+  * `log(zprava)` (stejně jako `console.log(...)`)
+* **`Chyba`** – enum chyb (`Chyba.KARTA_NEJDE_ZAHRAT`, `Chyba.NEJSI_NA_TAHU`, ...)
+* **`UIPrvek`** – enum UI prvků (`UIPrvek.ZIVOTY`, `UIPrvek.ODHAZOVACI_BALICEK`, ...)
+* **`TypKonfiguracnihoPole`** – `BOOLEAN`, `SELECT`, `NUMBER`, `MULTI_SELECT`, `TEXT`
+* **`ZastupnaKarta`** – `ZastupnaKarta.nahodna`, `ZastupnaKarta.zivot`, `ZastupnaKarta.smrt`
 
-### 1. Stažení typových definic (SDK Types)
-Typové definice pro kompletní API enginu jsou připraveny v souboru:
+---
+
+## VII. Vývoj v TypeScriptu
+
+Pro našeptávání (IntelliSense) a kontrolu typů doporučujeme TypeScript a typové definice:
 * **[bang-sdk.d.ts](../types/bang-sdk.d.ts)**
 
-Tento soubor zkopírujte do svého projektu (např. do složky `src/` nebo `types/`).
-
-### 2. Konfigurace projektu (`tsconfig.json`)
-Vytvořte ve složce svého pluginu soubor `tsconfig.json` s následující konfigurací:
-
+### `tsconfig.json`
 ```json
 {
   "compilerOptions": {
     "target": "ES2022",
     "module": "None",
     "strict": true,
-    "esModuleInterop": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
     "outDir": "./dist"
   },
   "include": ["src/**/*", "types/**/*"]
 }
 ```
+
 > [!IMPORTANT]
-> GraalVM sandbox spouští JS v globálním režimu a nepoužívá standardní ES moduly (`import`/`export`) bez dodatečného nastavení bundleru. Proto nastavujeme `"module": "None"`. TypeScript pak zkompiluje všechny soubory do jednoho nebo zachová globální binding.
+> GraalVM sandbox spouští skript v globálním režimu bez přístupu k souborovému systému, proto nastavte `"module": "None"` (nebo zkompilujte bundlerem do jednoho souboru `dist/main.js`).
 
-### 3. Příklad kódu v TypeScriptu (`src/main.ts`)
-```typescript
-/// <reference path="../types/bang-sdk.d.ts" />
-
-const MojeKarta: JSKarta = {
-    getJmeno() {
-        return "TS Super Karta";
-    },
-    getObrazek() {
-        return "super_karta";
-    },
-    odehrat(hra: Hra, kym: Hrac): boolean {
-        hra.getKomunikator().posliRychleOznameni("Ahoj z TypeScriptu!", kym);
-        return true;
-    }
-};
-
-// Globální objekt PravidlaPluginu musí odpovídat rozhraní z bang-sdk.d.ts
-(globalThis as any).PravidlaPluginu = {
-    getKartyDoBalicku() {
-        return [MojeKarta];
-    },
-    pripravitHrace(hra: Hra, hrac: Hrac) {
-        hrac.lizni();
-    },
-    poSpusteniHry(hra: Hra) {
-        hra.getKomunikator().posliStavovouZpravu("TS hra zahájena!");
-    },
-    poOdehrani(hra: Hra, kym: Hrac) {
-        hra.getSpravceTahu().dalsiHracSUpozornenim();
-    }
-} as PravidlaPluginu;
+### Kompilace
+```bash
+npm install --save-dev typescript
+npx tsc
 ```
+V `plugin.json` poté uveďte `"spousteciSoubor": "dist/main.js"`.
 
 ---
 
-## V. Jak TypeScript zkompilovat
+## VIII. Omezení sandboxu (bezpečnost)
 
-Aby engine mohl TypeScript kód spustit, musíte jej nejprve přeložit (zkompilovat) do čistého JavaScriptu.
-
-### Krok 1: Instalace TypeScript compileru
-Pokud ještě nemáte TypeScript nainstalovaný globálně nebo v projektu, nainstalujte jej pomocí Node.js (npm):
-
-```bash
-# Globální instalace
-npm install -g typescript
-
-# Nebo lokální instalace do vývojářských závislostí
-npm install --save-dev typescript
-```
-
-### Krok 2: Spuštění kompilace
-Spusťte kompilátor `tsc` v kořenovém adresáři vašeho projektu (tam, kde je umístěn soubor `tsconfig.json`):
-
-```bash
-# Pro jednorázovou kompilaci
-tsc
-
-# Pro automatickou kompilaci při každé změně (Watch mode)
-tsc -w
-```
-
-Zkompilované soubory se vygenerují do složky definované v `tsconfig.json` pod klíčem `"outDir"`, v našem případě do složky **`dist/`** (např. `dist/main.js`).
-
-### Krok 3: Úprava `plugin.json`
-V souboru `plugin.json` musíte odkázat na zkompilovaný JavaScriptový soubor:
-
-```json
-{
-  "nazev": "Můj TS Plugin",
-  "spousteciSoubor": "dist/main.js",
-  "jazyk": "js"
-  ...
-}
-```
-
-Následně stačí celou složku vašeho pluginu (např. `pluginy/muj-ts-plugin/`) zkopírovat do složky `pluginy` na serveru a spustit hru!
+Aby server mohl bezpečně spouštět libovolný cizí plugin:
+* Skript nemá přístup k souborům, síti, procesům, vláknům, proměnným prostředí ani k `Java.type` / `getClass()`.
+* Každé volání má vlastní limit počtu operací (resetuje se před každým tahem/událostí) i časový limit – nekonečné smyčky jsou okamžitě přerušeny a škodlivý kontext odstaven.
+* Výstup `console.log` a velikost síťových zpráv jsou omezeny proti zahlcení serveru.
+* Při ukončení hry (`hra.ukoncit()`) se sandbox i všechny naplánované časovače automaticky uvolní.

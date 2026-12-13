@@ -22,6 +22,7 @@ public interface Hrac {
      * Mělo by se spustit před začátkem hry. Přiřadí hráči roli a připravý ho ke hře.
      * @param role
      */
+    @PovolenePluginu
     public void priraditRoliNaZacatkuHry(Role role);
     
     /**
@@ -29,6 +30,7 @@ public interface Hrac {
      * @param p1 postava na výběr
      * @param p2 postava na výběr
      */
+    @PovolenePluginu
     public void vyberZPostav(Postava p1, Postava p2);
      
     /**
@@ -147,6 +149,7 @@ public interface Hrac {
      * Mělo by se volat, pokud je to akce, kterou hráč hctěl udělat a ještě jde zvrátit.
      * @param id id karty
      */
+    @PovolenePluginu
     public void odehranaKarta(String id);
     
     /**
@@ -154,6 +157,7 @@ public interface Hrac {
      * Dává možnost kartě na spálení reagovat.
      * @param id karty
      */
+    @PovolenePluginu
     public void spalitKartu(String id);
     
     /**
@@ -161,6 +165,7 @@ public interface Hrac {
      * @param id id karty
      * @param idHrace před koho ji položí
      */
+    @PovolenePluginu
     public void vylozitKartu(String id, String idHrace);
     
     /**
@@ -235,6 +240,7 @@ public interface Hrac {
      * Provede akce před koncem tahu a ukončí tah. Upozorní na to všechny.
      * Měl by volat pouze správce tahu, nebo pokud se ví, že je tento hráč vážně na tahu.
      */
+    @PovolenePluginu
     public void konecTahu();
 
     /**
@@ -263,6 +269,7 @@ public interface Hrac {
      * Upozorní hráče na změnu zahájení tahu. Nemělo by se volat jinde, než ve
      * společnosti správce tahů, jinak by mohli být klienti zmatení.
      */
+    @PovolenePluginu
     public void zahajitTah();
     
     /**

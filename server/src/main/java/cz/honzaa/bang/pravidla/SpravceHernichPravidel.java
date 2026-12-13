@@ -61,7 +61,7 @@ public class SpravceHernichPravidel {
     }
 
     private static String escapeJSON(String text) {
-        return text.replace("\"", "\\\"");
+        return cz.honzaa.bang.sdk.JsonUtils.escapeJson(text);
     }
     
     public static void pregeneruj(){

@@ -204,6 +204,7 @@ Plugin zkompiluj do `.jar` a vlož do složky `/pluginy/` — server ho načte a
 
 📖 **Podrobný návod (Java):** [docs/tutorial/VlastniHra.md](docs/tutorial/VlastniHra.md)  
 📖 **Návod pro JS/TS pluginy:** [docs/tutorial/JavaScript_TypeScript_Pluginy.md](docs/tutorial/JavaScript_TypeScript_Pluginy.md)  
+📖 **Návod pro Python pluginy:** [docs/tutorial/Python_Pluginy.md](docs/tutorial/Python_Pluginy.md)  
 📚 **API dokumentace:** [bang.honzaa.cz/apidocs](https://bang.honzaa.cz/apidocs)
 
 ---
@@ -216,6 +217,7 @@ Plugin zkompiluj do `.jar` a vlož do složky `/pluginy/` — server ho načte a
 | [API dokumentace (Javadoc)](https://bang.honzaa.cz/apidocs) | Dokumentace SDK pro tvorbu pluginů |
 | [Návod na vlastní plugin (Java)](docs/tutorial/VlastniHra.md) | Krok za krokem: jak napsat vlastní hru v Javě |
 | [Návod na JS/TS pluginy](docs/tutorial/JavaScript_TypeScript_Pluginy.md) | Jak napsat plugin v JavaScriptu nebo TypeScriptu s využitím GraalVM |
+| [Návod na Python pluginy](docs/tutorial/Python_Pluginy.md) | Jak napsat plugin v Pythonu s využitím GraalPy sandboxu |
 | [IOČ dokumentace](docs/IOC/) | Technická dokumentace ročníkové práce |
 
 ---
