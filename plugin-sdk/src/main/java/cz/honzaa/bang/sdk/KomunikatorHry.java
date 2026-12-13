@@ -367,9 +367,13 @@ public interface KomunikatorHry {
             this.velikost = velikost;
         }
 
+        @PovolenePluginu
         public String getName() {return name;}
+        @PovolenePluginu
         public String getBarva() {return barva;}
+        @PovolenePluginu
         public int getId() {return id;}
+        @PovolenePluginu
         public int getVelikost() {return velikost;}
     }
     

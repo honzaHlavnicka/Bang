@@ -1149,6 +1149,9 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
      */
     public void cleanup() {
         zrusitTimeoutSmezaniHry();
+        if (hra != null) {
+            hra.ukoncit();
+        }
     }
 
     /**

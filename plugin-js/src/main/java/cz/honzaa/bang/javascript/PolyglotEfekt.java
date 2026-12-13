@@ -6,114 +6,158 @@ Toto je domácí verze souborů z programování.
  */
 package cz.honzaa.bang.javascript;
 
-/**
- *
- * @author honza
- */
-
 import cz.honzaa.bang.sdk.Efekt;
 import cz.honzaa.bang.sdk.Hra;
 import cz.honzaa.bang.sdk.Hrac;
 import cz.honzaa.bang.sdk.Karta;
-
+import cz.honzaa.bang.sdk.PovolenePluginu;
 import org.graalvm.polyglot.Value;
 
+/**
+ * Adaptér napojující JS/Python objekt (nebo dict) na rozhraní {@link Efekt}.
+ *
+ * @author honza
+ */
 public class PolyglotEfekt implements Efekt {
 
     private final Value jsObjekt;
+    private final PolyglotSandbox sandbox;
+    private final Hra polyglotHra;
 
     public PolyglotEfekt(Value jsObjekt) {
+        this(jsObjekt, null, null);
+    }
+
+    public PolyglotEfekt(Value jsObjekt, PolyglotSandbox sandbox, Hra polyglotHra) {
         this.jsObjekt = jsObjekt;
+        this.sandbox = sandbox;
+        this.polyglotHra = polyglotHra;
+    }
+
+    /**
+     * Vrátí původní skriptový objekt (JS objekt / Python objekt či dict), ze kterého byl efekt vytvořen.
+     */
+    @PovolenePluginu
+    public Value getData() {
+        return jsObjekt;
+    }
+
+    private Hra efektivniHra(Hra hra) {
+        return polyglotHra != null ? polyglotHra : hra;
+    }
+
+    private <T> T spustBezpecne(java.util.function.Supplier<T> akce, T vychozi) {
+        if (sandbox != null) {
+            return sandbox.spust(akce, vychozi);
+        }
+        return akce.get();
+    }
+
+    private void spustVoidBezpecne(Runnable akce) {
+        if (sandbox != null) {
+            sandbox.spustVoid(akce);
+        } else {
+            akce.run();
+        }
     }
 
     @Override
+    @PovolenePluginu
     public int getBonusDosahu() {
-        if (jsObjekt.hasMember("getBonusDosahu")) {
-            return jsObjekt.invokeMember("getBonusDosahu").asInt();
-        }
-        return Efekt.super.getBonusDosahu(); // Vrátí 0
+        return spustBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "getBonusDosahu", "bonusDosahu")) {
+                return HodnotaAdapter.jakoInt(
+                        HodnotaAdapter.vyvolej(jsObjekt, new String[]{"getBonusDosahu", "bonusDosahu"}),
+                        Efekt.super.getBonusDosahu()
+                );
+            }
+            return Efekt.super.getBonusDosahu();
+        }, Efekt.super.getBonusDosahu());
     }
 
     @Override
+    @PovolenePluginu
     public int getBonusOdstupu() {
-        if (jsObjekt.hasMember("getBonusOdstupu")) {
-            return jsObjekt.invokeMember("getBonusOdstupu").asInt();
-        }
-        return Efekt.super.getBonusOdstupu(); // Vrátí 0
+        return spustBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "getBonusOdstupu", "bonusOdstupu")) {
+                return HodnotaAdapter.jakoInt(
+                        HodnotaAdapter.vyvolej(jsObjekt, new String[]{"getBonusOdstupu", "bonusOdstupu"}),
+                        Efekt.super.getBonusOdstupu()
+                );
+            }
+            return Efekt.super.getBonusOdstupu();
+        }, Efekt.super.getBonusOdstupu());
     }
 
     @Override
     public void naZacatekTahu(Hra hra, Hrac hrac) {
-        if (jsObjekt.hasMember("naZacatekTahu")) {
-            jsObjekt.invokeMember("naZacatekTahu", hra, hrac);
-        } else {
-            Efekt.super.naZacatekTahu(hra, hrac);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "naZacatekTahu")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"naZacatekTahu"}, efektivniHra(hra), hrac);
+            }
+        });
     }
-    
-    // TODO: musi implementovat vše.
-    // ... a tak dále pro zbytek metod z rozhraní Efekt
 
     @Override
     public void naKonecTahu(Hra hra, Hrac hrac) {
-        if (jsObjekt.hasMember("naKonecTahu")) {
-            jsObjekt.invokeMember("naKonecTahu", hra, hrac);
-        } else {
-            Efekt.super.naKonecTahu(hra, hrac);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "naKonecTahu")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"naKonecTahu"}, efektivniHra(hra), hrac);
+            }
+        });
     }
 
     @Override
     public void poZtrateZivota(Hra hra, Hrac hrac) {
-        if (jsObjekt.hasMember("poZtrateZivota")) {
-            jsObjekt.invokeMember("poZtrateZivota", hra, hrac);
-        } else {
-            Efekt.super.poZtrateZivota(hra, hrac);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "poZtrateZivota")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"poZtrateZivota"}, efektivniHra(hra), hrac);
+            }
+        });
     }
 
     @Override
     public void poOdehraniKarty(Hra hra, Hrac hrac, Hrac kym, Karta karta) {
-        if (jsObjekt.hasMember("poOdehraniKarty")) {
-            jsObjekt.invokeMember("poOdehraniKarty", hra, hrac, kym, karta);
-        } else {
-            Efekt.super.poOdehraniKarty(hra, hrac, kym, karta);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "poOdehraniKarty")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"poOdehraniKarty"}, efektivniHra(hra), hrac, kym, karta);
+            }
+        });
     }
 
     @Override
     public void kdyzNemaKarty(Hra hra, Hrac hrac) {
-        if (jsObjekt.hasMember("kdyzNemaKarty")) {
-            jsObjekt.invokeMember("kdyzNemaKarty", hra, hrac);
-        } else {
-            Efekt.super.kdyzNemaKarty(hra, hrac);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "kdyzNemaKarty")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"kdyzNemaKarty"}, efektivniHra(hra), hrac);
+            }
+        });
     }
 
     @Override
     public void poZabitiKohokoliv(Hrac ja, Hrac zabity) {
-        if (jsObjekt.hasMember("poZabitiKohokoliv")) {
-            jsObjekt.invokeMember("poZabitiKohokoliv", ja, zabity);
-        } else {
-            Efekt.super.poZabitiKohokoliv(ja, zabity);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "poZabitiKohokoliv")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"poZabitiKohokoliv"}, ja, zabity);
+            }
+        });
     }
 
     @Override
     public void odebrani(Hrac odKoho) {
-        if (jsObjekt.hasMember("odebrani")) {
-            jsObjekt.invokeMember("odebrani", odKoho);
-        } else {
-            Efekt.super.odebrani(odKoho);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "odebrani")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"odebrani"}, odKoho);
+            }
+        });
     }
 
     @Override
     public void prirazeni(Hrac komu) {
-        if (jsObjekt.hasMember("prirazeni")) {
-            jsObjekt.invokeMember("prirazeni", komu);
-        } else {
-            Efekt.super.prirazeni(komu);
-        }
+        spustVoidBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjekt, "prirazeni")) {
+                HodnotaAdapter.vyvolej(jsObjekt, new String[]{"prirazeni"}, komu);
+            }
+        });
     }
 }

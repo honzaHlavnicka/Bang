@@ -30,14 +30,17 @@ public class HerniKonfigurace {
         }
     }
 
+    @PovolenePluginu
     public synchronized Object get(String klic) {
         return hodnoty.get(klic);
     }
 
+    @PovolenePluginu
     public synchronized boolean has(String klic) {
         return hodnoty.containsKey(klic);
     }
 
+    @PovolenePluginu
     public synchronized boolean getBoolean(String klic, boolean defaultVal) {
         Object val = hodnoty.get(klic);
         if (val instanceof Boolean) {
@@ -49,6 +52,7 @@ public class HerniKonfigurace {
         return defaultVal;
     }
 
+    @PovolenePluginu
     public synchronized String getString(String klic, String defaultVal) {
         Object val = hodnoty.get(klic);
         if (val != null) {
@@ -57,6 +61,7 @@ public class HerniKonfigurace {
         return defaultVal;
     }
 
+    @PovolenePluginu
     public synchronized int getInt(String klic, int defaultVal) {
         Object val = hodnoty.get(klic);
         if (val instanceof Number) {
@@ -71,6 +76,7 @@ public class HerniKonfigurace {
         return defaultVal;
     }
 
+    @PovolenePluginu
     public synchronized double getDouble(String klic, double defaultVal) {
         Object val = hodnoty.get(klic);
         if (val instanceof Number) {
@@ -85,10 +91,12 @@ public class HerniKonfigurace {
         return defaultVal;
     }
 
+    @PovolenePluginu
     public synchronized Map<String, Object> getKopieHodnot() {
         return Collections.unmodifiableMap(new HashMap<>(hodnoty));
     }
 
+    @PovolenePluginu
     public synchronized String toJSON() {
         StringBuilder sb = new StringBuilder("{");
         boolean first = true;

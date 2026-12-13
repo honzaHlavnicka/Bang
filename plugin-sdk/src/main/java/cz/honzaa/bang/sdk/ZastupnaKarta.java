@@ -29,12 +29,15 @@ public class ZastupnaKarta extends Karta {
         smrt = new ZastupnaKarta("smrt", "Reprezentace smrti");
     }
     
+    @PovolenePluginu
     public static ZastupnaKarta getNahodna(){
         return nahodna;
     }
+    @PovolenePluginu
     public static ZastupnaKarta getZivot(){
         return zivot;
     }
+    @PovolenePluginu
     public static ZastupnaKarta getSmrt(){
         return smrt;
     }

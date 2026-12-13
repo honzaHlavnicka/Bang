@@ -117,6 +117,7 @@ public interface SpravceTahu {
      * Hráč bude přidán na poslení místo, tzn před hráče co aktuálně hraje.
      * @param koho
      */
+    @PovolenePluginu
     public void pridatHrace(Hrac koho);
     
     /**

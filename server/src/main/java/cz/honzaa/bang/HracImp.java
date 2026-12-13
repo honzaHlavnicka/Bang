@@ -83,6 +83,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
      * @param role
      */
     @Override
+    @PovolenePluginu
     public void priraditRoliNaZacatkuHry(cz.honzaa.bang.sdk.Role role) {
         this.role = role;
         hra.getKomunikator().posli(this, "role:"+role.name());
@@ -95,29 +96,10 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
      * @param p2 postava na výběr
      */
     @Override
+    @PovolenePluginu
     public void vyberZPostav(cz.honzaa.bang.sdk.Postava p1, cz.honzaa.bang.sdk.Postava p2){
         postavyNaVyber = new cz.honzaa.bang.sdk.Postava[]{p1,p2};
-        
-        //vytvoří json ve formátu vyberPostavu[{"jmeno":"jmeno","popis":"popis"},..]
-        StringBuilder sb = new StringBuilder("vyberPostavu:[{\"jmeno\":\"");
-        sb.append(p1.getJmeno());
-        sb.append("\",\"obrazek\":\"");
-        sb.append(p1.name());
-        sb.append("\",\"popis\":\"");
-        sb.append(p1.getPopis());
-        sb.append("\",\"zivoty\":\"");
-        sb.append(p1.getMaximumZivotu());
-        sb.append("\"},{\"jmeno\":\"");
-        sb.append(p2.getJmeno());
-        sb.append("\",\"obrazek\":\"");
-        sb.append(p2.name());
-        sb.append("\",\"popis\":\"");
-        sb.append(p2.getPopis());
-        sb.append("\",\"zivoty\":\"");
-        sb.append(p2.getMaximumZivotu());
-        sb.append("\"}]");
-
-        hra.getKomunikator().posli(this,sb.toString());
+        posliVyberPostav();
     }
      
     /**
@@ -302,19 +284,19 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
         cz.honzaa.bang.sdk.Postava p1 = postavyNaVyber[0];
         cz.honzaa.bang.sdk.Postava p2 = postavyNaVyber[1];
         StringBuilder sb = new StringBuilder("vyberPostavu:[{\"jmeno\":\"");
-        sb.append(p1.getJmeno());
+        sb.append(JsonUtils.escapeJson(p1.getJmeno()));
         sb.append("\",\"obrazek\":\"");
-        sb.append(p1.name());
+        sb.append(JsonUtils.escapeJson(p1.name()));
         sb.append("\",\"popis\":\"");
-        sb.append(p1.getPopis());
+        sb.append(JsonUtils.escapeJson(p1.getPopis()));
         sb.append("\",\"zivoty\":\"");
         sb.append(p1.getMaximumZivotu());
         sb.append("\"},{\"jmeno\":\"");
-        sb.append(p2.getJmeno());
+        sb.append(JsonUtils.escapeJson(p2.getJmeno()));
         sb.append("\",\"obrazek\":\"");
-        sb.append(p2.name());
+        sb.append(JsonUtils.escapeJson(p2.name()));
         sb.append("\",\"popis\":\"");
-        sb.append(p2.getPopis());
+        sb.append(JsonUtils.escapeJson(p2.getPopis()));
         sb.append("\",\"zivoty\":\"");
         sb.append(p2.getMaximumZivotu());
         sb.append("\"}]");
@@ -326,6 +308,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
      *  Upozorní hráče na změnu zahájení tahu. Nemělo by se volat jinde, než ve společnosti správce tahů, jinak by mohli být klienti zmatení.
      */
     @Override
+    @PovolenePluginu
     public void zahajitTah() {
         logger.info("Zahájen tah pro hráče: {}", getJmeno());
         hra.getKomunikator().posli(this, "tvujTahZacal");
@@ -340,25 +323,27 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
         }
 
         if (jeBot && botInstance != null) {
-            naplanujTahBota();
+            naplanujTahBota(botInstance.casMeziTahy());
         }
     }
 
     public void naplanujTahBota() {
-        naplanujTahBota(1500); //todo: nehardcodovat - metoda v bot
+        naplanujTahBota(botInstance != null ? botInstance.casMeziTahy() : 1500);
     }
 
     public void naplanujTahBota(long delayMs) {
         if (botInstance == null || !jeBot) {
             return;
         }
-        CompletableFuture.delayedExecutor(delayMs, TimeUnit.MILLISECONDS).execute(() -> {
-            try {
-                if (jeNaTahu()) {
-                    botInstance.naTahu(hra, this);
+        CompletableFuture.delayedExecutor(Math.max(0L, delayMs), TimeUnit.MILLISECONDS).execute(() -> {
+            synchronized (hra) {
+                try {
+                    if (!hra.isUkoncena() && jeNaTahu()) {
+                        botInstance.naTahu(hra, this);
+                    }
+                } catch (Exception ex) {
+                    logger.error("Chyba při vykonávání tahu bota {}: {}", getJmeno(), ex.getMessage(), ex);
                 }
-            } catch (Exception ex) {
-                logger.error("Chyba při vykonávání tahu bota {}: {}", getJmeno(), ex.getMessage(), ex);
             }
         });
     }
@@ -368,6 +353,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
      * @param id id karty
      */
     @Override
+    @PovolenePluginu
     public void odehranaKarta(String id) {
         int idKarty;
         try{
@@ -440,6 +426,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
      * @param id karty
      */
     @Override
+    @PovolenePluginu
     public void spalitKartu(String id){
         int idKarty;
         try{
@@ -508,6 +495,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
     }
     
     @Override
+    @PovolenePluginu
     public void vylozitKartu(String id, String idHrace){ 
         int idKarty;
         int idPredKoho;
@@ -759,6 +747,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
      * Měl by volat pouze správce tahu, nebo pokud se ví, že je tento hráč vážně na tahu.
      */
     @Override
+    @PovolenePluginu
     public void konecTahu() {
         // Události na konci tahu pro efekty tohoto hráče
         for (Efekt e : new ArrayList<>(efekty)) {

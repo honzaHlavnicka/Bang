@@ -272,9 +272,11 @@ public class SocketServer extends WebSocketServer {
     }
     
     public void ukoncitHru(int kod){
-        hryPodleId.remove(String.valueOf(kod));
+        KomunikatorHryImp kom = hryPodleId.remove(String.valueOf(kod));
         pouziteKody.remove(Integer.valueOf(kod));
-        
+        if (kom != null) {
+            kom.cleanup();
+        }
     }
     
     public KomunikatorHryImp novaHra(int typHry){

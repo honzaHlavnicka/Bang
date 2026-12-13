@@ -25,139 +25,74 @@ const PrsiHodnota = {
     SPODEK: "SPODEK"
 };
 
-const ValueMap = {
-    "sedma": PrsiHodnota.SEDMA,
-    "osma": PrsiHodnota.OSMA,
-    "devitka": PrsiHodnota.DEVITKA,
-    "desitka": PrsiHodnota.DESITKA,
-    "kral": PrsiHodnota.KRAL,
-    "eso": PrsiHodnota.ESO,
-    "svrsek": PrsiHodnota.SVRSEK,
-    "spodek": PrsiHodnota.SPODEK
-};
-
-// State (localized to this context/game)
+// Stav konkrétní hry (každá hra má svůj izolovaný sandbox kontext)
 let pocetKaretNaLiznuti = 0;
 let aktivniBarva = null;
 let aktivniHodnota = null;
+let cekaNaVyberBarvy = false;
 let poradiVyher = [];
+let hraSkoncila = false;
 
-/**
- * Získá informace o kartě (barvu a hodnotu) z objektu karty.
- * Funguje jak pro čisté JS objekty, tak pro PolyglotKarta z Javy.
- */
-function getCardInfo(card) {
-    if (!card) return null;
-    
-    // Zkusíme vytáhnout informace z JS objektu (pokud je to on)
-    if (card.barva && card.hodnota) {
-        return card;
-    }
-
-    // Pokud je to Java objekt (PolyglotKarta), zkusíme získat jméno
-    let name = "";
-    try {
-        name = card.getJmeno();
-    } catch (e) {
-        // Pokud selže getJmeno, zkusíme to přes toJSON
-        try {
-            let json = JSON.parse(card.toJSON());
-            name = json.jmeno;
-        } catch (e2) {
-            return null;
-        }
-    }
-
-    if (name && name.startsWith("marias/")) {
-        let content = name.substring(7); // hodnota_barvaPrefix
-        let underscoreIndex = content.lastIndexOf("_");
-        if (underscoreIndex === -1) return null;
-
-        let hStr = content.substring(0, underscoreIndex);
-        let bPrefix = content.substring(underscoreIndex + 1);
-
-        let h = ValueMap[hStr];
-        let b = null;
-        if (bPrefix === "cervene") b = PrsiBarva.CERVENE;
-        else if (bPrefix === "zelene") b = PrsiBarva.ZELENE;
-        else if (bPrefix === "kule") b = PrsiBarva.KULE;
-        else if (bPrefix === "zalud") b = PrsiBarva.ZALUDY;
-
-        if (h && b) {
-            return { barva: b, hodnota: h };
-        }
-    }
-    return null;
-}
+// Nastavení z předherní konfigurace
+let cervenaZaCtyri = true;
+let pocetZacatecnichKaret = 4;
 
 function vytvorKartu(barva, hodnota) {
+    const jmeno = "marias/" + hodnota.toLowerCase() + "_" + PrsiBarvaInfo[barva].imagePrefix;
     return {
-        barva: barva,
-        hodnota: hodnota,
+        barva,
+        hodnota,
+        jmeno,
+        obrazek: jmeno,
 
-        getJmeno: function() {
-            let hPart = hodnota.toLowerCase();
-            let bPart = PrsiBarvaInfo[barva].imagePrefix;
-            return "marias/" + hPart + "_" + bPart;
-        },
-        getObrazek: function() {
-            return this.getJmeno();
-        },
-        odehrat: function(hra, kym) {
-            // ... (zbytek beze změny)
-            // Kontrola jestli může hrát na sedmu
+        odehrat(hra, kym) {
+            if (cekaNaVyberBarvy) {
+                Nastroje.nejdeZahrat(Chyba.KARTA_NEJDE_ZAHRAT, "Čeká se na výběr barvy.");
+            }
             if (pocetKaretNaLiznuti > 0 && hodnota !== PrsiHodnota.SEDMA) {
-                return false;
+                Nastroje.nejdeZahrat(Chyba.KARTA_NEJDE_ZAHRAT, "Na sedmu musíš hrát jedině sedmu!");
             }
 
-            let odhazovaci = hra.getOdhazovaciBalicek();
-            if (odhazovaci.jePrazdny()) {
+            const odhazovaci = hra.getOdhazovaciBalicek();
+            if (odhazovaci.jePrazdny() || hodnota === PrsiHodnota.SVRSEK ||
+                barva === aktivniBarva || hodnota === aktivniHodnota) {
                 this.aplikujEfekt(hra, kym);
                 return true;
             }
-
-            // Svršek lze hrát na cokoliv
-            if (hodnota === PrsiHodnota.SVRSEK) {
-                this.aplikujEfekt(hra, kym);
-                return true;
-            }
-
-            // Shoda barvy nebo hodnoty
-            if (barva === aktivniBarva || hodnota === aktivniHodnota) {
-                this.aplikujEfekt(hra, kym);
-                return true;
-            }
-
             return false;
         },
-        aplikujEfekt: function(hra, kym) {
+
+        aplikujEfekt(hra, kym) {
             aktivniBarva = barva;
             aktivniHodnota = hodnota;
 
             if (hodnota === PrsiHodnota.SEDMA) {
-                if (barva === PrsiBarva.CERVENE) {
-                    pocetKaretNaLiznuti += 4;
-                } else {
-                    pocetKaretNaLiznuti += 2;
-                }
+                pocetKaretNaLiznuti += (barva === PrsiBarva.CERVENE && cervenaZaCtyri) ? 4 : 2;
             } else if (hodnota === PrsiHodnota.ESO) {
                 hra.getSpravceTahu().eso();
             } else if (hodnota === PrsiHodnota.SVRSEK) {
-                let moznosti = ["Kule", "Zelené", "Červené", "Žaludy"];
+                cekaNaVyberBarvy = true;
+                const moznosti = ["Kule", "Zelené", "Červené", "Žaludy"];
+                const poradiBarev = [PrsiBarva.KULE, PrsiBarva.ZELENE, PrsiBarva.CERVENE, PrsiBarva.ZALUDY];
                 hra.getKomunikator().posliStavovouZpravu(kym.getJmeno() + " vybírá barvu...");
-                
-                hra.getKomunikator().pozadejOVyberMoznosti(kym, moznosti, "Na co chceš změnit?", false)
+
+                hra.getKomunikator()
+                    .pozadejOVyberMoznosti(kym, moznosti, "Na co chceš změnit?", false)
                     .thenAccept((odpoved) => {
-                        let vybranaBarva;
-                        if (odpoved === "0") vybranaBarva = PrsiBarva.KULE;
-                        else if (odpoved === "1") vybranaBarva = PrsiBarva.ZELENE;
-                        else if (odpoved === "2") vybranaBarva = PrsiBarva.CERVENE;
-                        else if (odpoved === "3") vybranaBarva = PrsiBarva.ZALUDY;
-                        else vybranaBarva = PrsiBarva.CERVENE;
-                        
+                        const idx = parseInt(odpoved, 10);
+                        const vybranaBarva = (!isNaN(idx) && idx >= 0 && idx < poradiBarev.length)
+                            ? poradiBarev[idx]
+                            : PrsiBarva.CERVENE;
+
                         aktivniBarva = vybranaBarva;
-                        hra.getKomunikator().posliStavovouZpravu(kym.getJmeno() + " si vybral barvu: " + PrsiBarvaInfo[vybranaBarva].nazev);
+                        cekaNaVyberBarvy = false;
+                        hra.getKomunikator().posliStavovouZpravu(
+                            kym.getJmeno() + " si vybral barvu: " + PrsiBarvaInfo[vybranaBarva].nazev
+                        );
                         hra.getKomunikator().posliRychleOznameniVsem(PrsiBarvaInfo[vybranaBarva].nazev, kym);
+                        if (!hraSkoncila) {
+                            hra.getSpravceTahu().dalsiHracSUpozornenim();
+                        }
                     });
             }
         }
@@ -165,136 +100,196 @@ function vytvorKartu(barva, hodnota) {
 }
 
 const PravidlaPluginu = {
+    podporujeBoty: true,
 
-    getKartyDoBalicku: function() {
-        let balicek = [];
-        for (let b in PrsiBarva) {
-            for (let h in PrsiHodnota) {
-                balicek.push(vytvorKartu(PrsiBarva[b], PrsiHodnota[h]));
+    getKonfiguracniSchema() {
+        return {
+            sekce: [{
+                id: "pravidla",
+                nazev: "Pravidla Prší",
+                polozky: [
+                    {
+                        id: "CERVENA_ZA_CTYRI",
+                        typ: TypKonfiguracnihoPole.BOOLEAN,
+                        nazev: "Červená sedma za 4",
+                        popis: "Červená sedma přičítá 4 karty místo 2.",
+                        vychozi: cervenaZaCtyri
+                    },
+                    {
+                        id: "POCET_KARET",
+                        typ: TypKonfiguracnihoPole.NUMBER,
+                        nazev: "Počet karet na začátku",
+                        vychozi: pocetZacatecnichKaret,
+                        min: 3,
+                        max: 8,
+                        krok: 1
+                    }
+                ]
+            }]
+        };
+    },
+
+    aplikujKonfiguraci(hra, config) {
+        if (!config) return;
+        cervenaZaCtyri = config.getBoolean("CERVENA_ZA_CTYRI", cervenaZaCtyri);
+        pocetZacatecnichKaret = config.getInt("POCET_KARET", pocetZacatecnichKaret);
+    },
+
+    getKartyDoBalicku() {
+        const balicek = [];
+        for (const barva of Object.values(PrsiBarva)) {
+            for (const hodnota of Object.values(PrsiHodnota)) {
+                balicek.push(vytvorKartu(barva, hodnota));
             }
         }
         return balicek;
     },
 
-    pripravitHrace: function(hra, hrac) {
-        for (let i = 0; i < 4; i++) {
+    pripravitHrace(hra, hrac) {
+        for (let i = 0; i < pocetZacatecnichKaret; i++) {
             hrac.lizni();
         }
     },
 
-    poSpusteniHry: function(hra) {
+    poSpusteniHry(hra) {
         pocetKaretNaLiznuti = 0;
+        cekaNaVyberBarvy = false;
         poradiVyher = [];
-        
-        let karta = null;
+        hraSkoncila = false;
+
         let info = null;
-        let pokusu = 0;
-        
-        while (pokusu < 32) {
-            karta = hra.otocVrchniKartu();
+        for (let pokusu = 0; pokusu < 32; pokusu++) {
+            const karta = hra.otocVrchniKartu();
             if (!karta) break;
-            
-            info = getCardInfo(karta);
+
+            // Přímý přístup k datům karty bez parsování řetězců!
+            info = Nastroje.data(karta);
             if (info && info.hodnota !== PrsiHodnota.SVRSEK) {
                 break;
             }
-            pokusu++;
         }
-        
+
         if (info) {
             aktivniBarva = info.barva;
             aktivniHodnota = info.hodnota;
         } else {
-            // Nouzový plán, pokud se nepodařilo inicializovat barvu rozumně
             aktivniBarva = PrsiBarva.CERVENE;
             aktivniHodnota = PrsiHodnota.DEVITKA;
         }
     },
 
-    poOdehrani: function(hra, kym) {
-        hra.getSpravceTahu().dalsiHracSUpozornenim();
-        
-        if (kym.getKarty().isEmpty()) {
-            let hracId = kym.getId();
-            let uzTamJe = poradiVyher.some(h => h.getId() === hracId);
+    poOdehrani(hra, kym) {
+        if (!cekaNaVyberBarvy) {
+            hra.getSpravceTahu().dalsiHracSUpozornenim();
+        }
 
-            if (!uzTamJe) {
+        if (kym.getKarty().isEmpty()) {
+            const hracId = kym.getId();
+            if (!poradiVyher.some((h) => h.getId() === hracId)) {
                 poradiVyher.push(kym);
                 hra.getSpravceTahu().vyraditHrace(kym);
-                
-                let hraci = hra.getHraci();
-                let pocetHrajicich = 0;
-                for (let i = 0; i < hraci.size(); i++) {
-                    let h = hraci.get(i);
-                    let hId = h.getId();
-                    if (!poradiVyher.some(v => v.getId() === hId)) {
-                        pocetHrajicich++;
+
+                let pocetZbyvajicich = 0;
+                for (const h of hra.getHraci()) {
+                    if (!poradiVyher.some((v) => v.getId() === h.getId())) {
+                        pocetZbyvajicich++;
                     }
                 }
-                
-                if (pocetHrajicich <= 1) {
+                if (pocetZbyvajicich <= 1) {
                     this.ukoncitHru(hra);
                 }
             }
         }
     },
 
-    hracChceLiznout: function(hra, hrac) {
-        if (hrac.jeNaTahu()) {
-            if (pocetKaretNaLiznuti > 0) {
-                for (let i = 0; i < pocetKaretNaLiznuti; i++) {
-                    hrac.lizni();
-                }
-                pocetKaretNaLiznuti = 0;
-            } else {
-                hrac.lizni();
-            }
-            hra.getSpravceTahu().dalsiHracSUpozornenim();
-            return true;
+    hracChceLiznout(hra, hrac) {
+        if (cekaNaVyberBarvy || !hrac.jeNaTahu()) {
+            return false;
         }
-        return false;
-    },
-
-    hracChceUkoncitTah: function(hra, hrac) {
-        return false;
-    },
-
-    muzeZahrat: function(hra, co, hrac) {
-        let info = getCardInfo(co);
-        if (pocetKaretNaLiznuti > 0) {
-            return info && info.hodnota === PrsiHodnota.SEDMA;
+        const pocet = pocetKaretNaLiznuti > 0 ? pocetKaretNaLiznuti : 1;
+        for (let i = 0; i < pocet; i++) {
+            hrac.lizni();
         }
+        pocetKaretNaLiznuti = 0;
+        hra.getSpravceTahu().dalsiHracSUpozornenim();
         return true;
     },
 
-    getViditelnePrvky: function(hra) {
-        return ["ODHAZOVACI_BALICEK", "DOBIRACI_BALICEK"];
+    hracChceUkoncitTah() {
+        return false;
     },
 
-    getVychoziZadniObrazek: function(hra) {
+    muzeZahrat(hra, co) {
+        if (cekaNaVyberBarvy) return false;
+        const info = Nastroje.data(co);
+        if (!info) return false;
+        if (pocetKaretNaLiznuti > 0) {
+            return info.hodnota === PrsiHodnota.SEDMA;
+        }
+        if (info.hodnota === PrsiHodnota.SVRSEK) {
+            return true;
+        }
+        return info.barva === aktivniBarva || info.hodnota === aktivniHodnota;
+    },
+
+    getViditelnePrvky() {
+        return [UIPrvek.ODHAZOVACI_BALICEK, UIPrvek.DOBIRACI_BALICEK];
+    },
+
+    getVychoziZadniObrazek() {
         return "marias/zezadu";
     },
 
-    ukoncitHru: function(hra) {
-        let hraci = hra.getHraci();
-        let zbyvajici = [];
-        for (let i = 0; i < hraci.size(); i++) {
-            let h = hraci.get(i);
-            let hId = h.getId();
-            if (!poradiVyher.some(v => v.getId() === hId)) {
+    vytvorBota() {
+        return {
+            casMeziTahy: 350,
+            naTahu(hra, ja) {
+                for (const karta of ja.getKarty()) {
+                    if (PravidlaPluginu.muzeZahrat(hra, karta, ja)) {
+                        ja.odehranaKarta(String(karta.getId()));
+                        return;
+                    }
+                }
+                ja.lizniKontrolovane();
+            },
+            pozadavekNaMoznosti(hra, ja) {
+                const pocty = { KULE: 0, ZELENE: 0, CERVENE: 0, ZALUDY: 0 };
+                for (const karta of ja.getKarty()) {
+                    const info = Nastroje.data(karta);
+                    if (info && info.barva in pocty) {
+                        pocty[info.barva]++;
+                    }
+                }
+                const poradi = [PrsiBarva.KULE, PrsiBarva.ZELENE, PrsiBarva.CERVENE, PrsiBarva.ZALUDY];
+                let nejlepsi = 0;
+                for (let i = 1; i < poradi.length; i++) {
+                    if (pocty[poradi[i]] > pocty[poradi[nejlepsi]]) {
+                        nejlepsi = i;
+                    }
+                }
+                return nejlepsi;
+            }
+        };
+    },
+
+    ukoncitHru(hra) {
+        if (hraSkoncila) return;
+        hraSkoncila = true;
+
+        const zbyvajici = [];
+        for (const h of hra.getHraci()) {
+            if (!poradiVyher.some((v) => v.getId() === h.getId())) {
                 zbyvajici.push(h);
             }
         }
-        
-        let vysledky = [];
-        for (let h of poradiVyher) {
-            vysledky.push([h]);
-        }
+
+        const vysledky = poradiVyher.map((h) => [h]);
         if (zbyvajici.length > 0) {
             vysledky.push(zbyvajici);
         }
-        
+
         hra.getKomunikator().posliVysledky(vysledky);
         hra.getKomunikator().posliKonecHry();
+        hra.ukoncit();
     }
 };
