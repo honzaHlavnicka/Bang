@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useDroppable } from "@dnd-kit/core";
 import { useGame, type CardType } from "../../modules/GameContext";
 import Card from "../Card";
 import Cards from "../Cards";
@@ -7,6 +8,7 @@ import NameTag from "./NameTag";
 import { useTranslation } from 'react-i18next';
 import { useDialog } from "../../modules/DialogContext";
 import { useIsMobile } from "../../modules/useWindowDimentions";
+import scrollableCss from "../../styles/scrolable.module.css";
 
 export default function MyThings() {
     const {t} = useTranslation();
@@ -82,17 +84,25 @@ export default function MyThings() {
     }
     const hasVerticalSpace = useMediaQuery("(min-height: 1000px)");
     const isMobile = useIsMobile();
+    const canPutInPlay = gameState.allowedUIElements.includes("VYLOZENE_KARTY");
+    const { setNodeRef: setMobileInPlayRef, isOver: isOverMobileInPlay } = useDroppable({
+        id: "InPlayCards",
+        disabled: !isMobile || !canPutInPlay,
+    });
+
     if (isMobile) {
         const rowScrollStyle: React.CSSProperties = {
             display: "flex",
             flexDirection: "row",
             alignItems: "center",
-            justifyContent: "flex-start", 
+            justifyContent: "flex-start",
             width: "100%",
             overflowX: "auto",
+            overflowY: "hidden",
             WebkitOverflowScrolling: "touch",
             touchAction: "pan-x",
-            boxSizing: "border-box"
+            boxSizing: "border-box",
+            padding: "2px 6px",
         };
 
         const isMyTurn = gameState.playerId === gameState.turnPlayerId;
@@ -111,17 +121,27 @@ export default function MyThings() {
                         background-color: #fef08a !important;
                     }
                 `}</style>
-                <div style={rowScrollStyle}>
+                <div
+                    ref={setMobileInPlayRef}
+                    className={scrollableCss.scrollable}
+                    style={{
+                        ...rowScrollStyle,
+                        borderRadius: "8px",
+                        backgroundColor: isOverMobileInPlay ? "rgba(255, 255, 0, 0.22)" : "transparent",
+                        outline: isOverMobileInPlay ? "2px dashed #eab308" : "none",
+                        transition: "background-color 0.15s, outline 0.15s",
+                    }}
+                >
                     <NameTag jmeno={jmeno || t("nepojmenovaný hráč")} isDead={isDead} showDeadIndicator={gameState.allowedUIElements.includes("ZIVOTY")} style={{flex: "0 0 auto", ...(isMyTurn ? {} : { backgroundColor: "white" })}} className={isMyTurn ? "my-turn-active" : ""} />
                     {gameState.allowedUIElements.includes("ROLE") ?    <Card onClick={() => setIsRoleVisible(!isRoleVisible)} image={isRoleVisible ? `/img/karty/role/${role}.png` : "/img/karty/role/zezadu.png"} />: null}
                     {gameState.allowedUIElements.includes("POSTAVA") ? <Card image={`/img/karty/postavy/${postava}.png`} />: null}
                     {gameState.allowedUIElements.includes("ZIVOTY") ?  <Card image={`/img/velkeZivoty/${zdravy}zivoty.png`} />: null}
                     <div style={{ width: "30px", flex: "0 0 auto" }} />
-                    <Cards isDragable={false} onClickCard={CardClick} cards={vylozeneKarty} isInline={false} />
+                    <Cards isDragable={true} onClickCard={CardClick} cards={vylozeneKarty} isInline={false} />
                 </div>
 
-                <div style={rowScrollStyle}>
-                    <Cards isDragable={false} onClickCard={CardClick} cards={karty} isInline={false} />
+                <div className={scrollableCss.scrollable} style={rowScrollStyle}>
+                    <Cards isDragable={true} onClickCard={CardClick} cards={karty} isInline={false} />
                 </div>
             </div>
         )

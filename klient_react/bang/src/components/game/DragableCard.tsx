@@ -24,11 +24,33 @@ export default function DragableCard({
     id,
     onClick,
 }: CardProps) {
-    const { attributes, listeners, setNodeRef, transform } = useDraggable({ id });
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id });
 
     return (
-        <div  ref={setNodeRef} {...attributes} {...listeners} style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,touchAction: "none" }}>
-            <Card image={image} name={name} isRotated={isRotated} style={style} animationOnStart={animationOnStart} biggerOnHover={biggerOnHover} isInLine={isInLine} onClick={onClick}/>
+        <div
+            ref={setNodeRef}
+            {...attributes}
+            {...listeners}
+            style={{
+                flexShrink: 0,
+                opacity: isDragging ? 0.25 : 1,
+                touchAction: "pan-x",
+                userSelect: "none",
+                WebkitUserSelect: "none",
+                WebkitTouchCallout: "none",
+            }}
+        >
+            <Card
+                id={id}
+                image={image}
+                name={name}
+                isRotated={isRotated}
+                style={style}
+                animationOnStart={animationOnStart}
+                biggerOnHover={biggerOnHover}
+                isInLine={isInLine}
+                onClick={onClick}
+            />
         </div>
     );
 }
