@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && node postbuild.js",
+    "build:javadoc": "node build-javadoc.js",
+    "build:full": "npm run build && npm run build:javadoc",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
