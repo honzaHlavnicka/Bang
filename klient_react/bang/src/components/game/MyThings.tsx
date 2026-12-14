@@ -93,6 +93,8 @@ export default function MyThings() {
             alignItems: "center",
             justifyContent: "flex-start",
             width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
             overflowX: "auto",
             overflowY: "hidden",
             WebkitOverflowScrolling: "touch",
@@ -104,7 +106,7 @@ export default function MyThings() {
         const isMyTurn = gameState.playerId === gameState.turnPlayerId;
 
         return (
-            <div style={{ width: "100%", display: "flex", flexDirection: "column", flex: "0 0 auto", zIndex: 3 }}>
+            <div style={{ width: "100%", maxWidth: "100%", minWidth: 0, display: "flex", flexDirection: "column", flex: "0 0 auto", zIndex: 3 }}>
                 <style>{`
                     @keyframes myTurnPulse {
                         0% { transform: scale(1); box-shadow: 0 0 5px rgba(234, 179, 8, 0.5); }

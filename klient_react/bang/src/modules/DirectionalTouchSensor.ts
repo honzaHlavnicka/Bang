@@ -110,7 +110,7 @@ export class DirectionalTouchSensor implements SensorInstance {
         if (!primaryTouch) {
             this.initialCoordinates = { x: 0, y: 0 };
             this.touchId = -1;
-            props.onAbort(props.active);
+            this.abort();
             return;
         }
 
@@ -139,6 +139,17 @@ export class DirectionalTouchSensor implements SensorInstance {
         window.removeEventListener("contextmenu", this.handleContextMenu);
     }
 
+    /**
+     * Aborts a pending (non-activated) gesture and notifies DndContext to clear activeSensorRef.
+     * In @dnd-kit/core, onAbort alone does not clear activeSensorRef — onCancel must also be called
+     * (matching AbstractPointerSensor.handleCancel).
+     */
+    private abort() {
+        this.detach();
+        this.props.onAbort(this.props.active);
+        this.props.onCancel();
+    }
+
     private handleContextMenu = (event: Event) => {
         if (this.state === "drag") {
             event.preventDefault();
@@ -155,8 +166,7 @@ export class DirectionalTouchSensor implements SensorInstance {
             // If browser already claimed the gesture for native scrolling, yield cleanly.
             if (!event.cancelable) {
                 this.state = "scroll";
-                this.detach();
-                this.props.onAbort(this.props.active);
+                this.abort();
                 return;
             }
 
@@ -172,8 +182,7 @@ export class DirectionalTouchSensor implements SensorInstance {
 
             if (intent === "scroll") {
                 this.state = "scroll";
-                this.detach();
-                this.props.onAbort(this.props.active);
+                this.abort();
                 return;
             }
 
@@ -213,22 +222,20 @@ export class DirectionalTouchSensor implements SensorInstance {
         const endedTouch = findTouchById(event.changedTouches, this.touchId);
         if (!endedTouch) return;
 
-        this.detach();
-
         if (this.state === "drag") {
+            this.detach();
             this.props.onEnd();
         } else {
-            this.props.onAbort(this.props.active);
+            this.abort();
         }
     };
 
     private handleTouchCancel = () => {
-        this.detach();
-
         if (this.state === "drag") {
+            this.detach();
             this.props.onCancel();
         } else {
-            this.props.onAbort(this.props.active);
+            this.abort();
         }
     };
 

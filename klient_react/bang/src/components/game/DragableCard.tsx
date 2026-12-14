@@ -24,11 +24,15 @@ export default function DragableCard({
     id,
     onClick,
 }: CardProps) {
-    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id });
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+        id,
+        data: { isRotated, isInLine },
+    });
 
     return (
         <div
             ref={setNodeRef}
+            data-draggable-card-id={id}
             {...attributes}
             {...listeners}
             style={{

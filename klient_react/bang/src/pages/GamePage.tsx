@@ -30,7 +30,12 @@ const pointerFirstCollision: CollisionDetection = (args) => {
 
 export default function GamePage() {
     const { gameState, playCard, fireCard, putCardInPlay, putCardInPlayOnPlayer } = useGame();
-    const [activeCardId, setActiveCardId] = useState<number | null>(null);
+    const [activeDragMeta, setActiveDragMeta] = useState<{
+        id: number;
+        width: number | null;
+        isRotated: boolean;
+        isInLine: boolean;
+    } | null>(null);
 
     const sensors = useSensors(
         useSensor(MouseSensor, {
@@ -46,25 +51,37 @@ export default function GamePage() {
     );
 
     const activeCard = useMemo(() => {
-        if (activeCardId === null) return null;
+        if (!activeDragMeta) return null;
         return (
-            gameState.handCards?.find((c) => c.id === activeCardId) ??
-            gameState.inPlayCards?.find((c) => c.id === activeCardId) ??
+            gameState.handCards?.find((c) => c.id === activeDragMeta.id) ??
+            gameState.inPlayCards?.find((c) => c.id === activeDragMeta.id) ??
             null
         );
-    }, [activeCardId, gameState.handCards, gameState.inPlayCards]);
+    }, [activeDragMeta, gameState.handCards, gameState.inPlayCards]);
 
     function onDragStart(event: DragStartEvent) {
         const cardId = Number(event.active.id);
-        setActiveCardId(Number.isNaN(cardId) ? null : cardId);
+        if (Number.isNaN(cardId)) {
+            setActiveDragMeta(null);
+            return;
+        }
+        const data = event.active.data.current as { isRotated?: boolean; isInLine?: boolean } | undefined;
+        const imgEl = document.querySelector(`[data-draggable-card-id="${cardId}"] img`) as HTMLImageElement | null;
+        const width = imgEl && imgEl.offsetWidth > 0 ? imgEl.offsetWidth : null;
+        setActiveDragMeta({
+            id: cardId,
+            width,
+            isRotated: Boolean(data?.isRotated),
+            isInLine: Boolean(data?.isInLine),
+        });
     }
 
     function onDragCancel() {
-        setActiveCardId(null);
+        setActiveDragMeta(null);
     }
 
     function onDragEnd(event: DragEndEvent) {
-        setActiveCardId(null);
+        setActiveDragMeta(null);
         if (event.over?.id === "discardPile") {
             const cardId = parseInt(event.active.id as string);
             playCard(cardId);
@@ -90,19 +107,18 @@ export default function GamePage() {
             onDragEnd={onDragEnd}
             onDragCancel={onDragCancel}
         >
-            <div style={{ display: "flex", flexDirection: "column", height: "100dvh", flex: 1 }}>
+            <div style={{ display: "flex", flexDirection: "column", height: "100dvh", flex: 1, minWidth: 0, width: "100%" }}>
                 <GlobalNotifications />
                 <Players />
                 <CentralPanel />
                 <MyThings />
             </div>
             <DragOverlay dropAnimation={null} zIndex={9999}>
-                {activeCard ? (
+                {activeCard && activeDragMeta ? (
                     <div
                         style={{
                             pointerEvents: "none",
-                            transform: "scale(1.08)",
-                            filter: "drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45))",
+                            filter: "drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4))",
                         }}
                     >
                         <Card
@@ -112,6 +128,11 @@ export default function GamePage() {
                             animationOnStart={false}
                             isRotated={false}
                             isInLine={false}
+                            style={{
+                                margin: 0,
+                                width: activeDragMeta.width ? `${activeDragMeta.width}px` : undefined,
+                                rotate: activeDragMeta.isRotated && activeDragMeta.isInLine ? "4deg" : "0deg",
+                            }}
                         />
                     </div>
                 ) : null}

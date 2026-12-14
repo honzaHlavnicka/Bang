@@ -30,6 +30,7 @@ export default function Cards({
             display: "flex",
             flexDirection: "row",
             alignItems: "center",
+            flexShrink: 0,
             marginLeft: isInline ? "5em" : "0"
         }}>
             {isDragable ? (

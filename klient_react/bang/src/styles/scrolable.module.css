@@ -1,6 +1,13 @@
 .scrollable {
   -ms-overflow-style: none;  /* IE, Edge */
   scrollbar-width: none;     /* Firefox */
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+}
+
+.scrollable > * {
+  flex-shrink: 0;
+  touch-action: pan-x;
 }
 
 .scrollable::-webkit-scrollbar {

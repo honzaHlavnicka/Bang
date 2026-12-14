@@ -149,6 +149,7 @@ describe("DirectionalTouchSensor", () => {
         window.dispatchEvent(moveEvent);
 
         expect(spies.onAbort).toHaveBeenCalledWith(101);
+        expect(spies.onCancel).toHaveBeenCalledTimes(1);
         expect(spies.onStart).not.toHaveBeenCalled();
         expect(preventDefaultSpy).not.toHaveBeenCalled();
 
@@ -188,7 +189,7 @@ describe("DirectionalTouchSensor", () => {
         expect(spies.onEnd).toHaveBeenCalledTimes(1);
     });
 
-    it("při rychlém klepnutí (tap) bez pohybu zavolá onAbort a nechá projít onClick", () => {
+    it("při rychlém klepnutí (tap) bez pohybu zavolá onAbort i onCancel (uvolní DndContext) a nechá projít onClick", () => {
         const startTouch = createFakeTouch(1, 200, 500);
         const { props, spies } = createSensorProps(startTouch);
 
@@ -203,11 +204,12 @@ describe("DirectionalTouchSensor", () => {
         window.dispatchEvent(endEvent);
 
         expect(spies.onAbort).toHaveBeenCalledWith(101);
+        expect(spies.onCancel).toHaveBeenCalledTimes(1);
         expect(spies.onStart).not.toHaveBeenCalled();
         expect(spies.onEnd).not.toHaveBeenCalled();
     });
 
-    it("pokud prohlížeč už převzal scroll (cancelable=false), čistě se vzdá bez chyby", () => {
+    it("pokud prohlížeč už převzal scroll (cancelable=false), čistě se vzdá a uvolní DndContext", () => {
         const startTouch = createFakeTouch(1, 200, 500);
         const { props, spies } = createSensorProps(startTouch);
 
@@ -223,6 +225,7 @@ describe("DirectionalTouchSensor", () => {
         window.dispatchEvent(nonCancelableMove);
 
         expect(spies.onAbort).toHaveBeenCalledWith(101);
+        expect(spies.onCancel).toHaveBeenCalledTimes(1);
         expect(spies.onStart).not.toHaveBeenCalled();
         expect(preventSpy).not.toHaveBeenCalled();
     });
