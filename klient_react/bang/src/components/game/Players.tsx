@@ -59,6 +59,9 @@ export default function Players() {
                 padding: "0",
                 margin: "0",
                 width: "100%",
+                maxWidth: "100%",
+                minWidth: 0,
+                boxSizing: "border-box",
                 overflowX: "auto",
                 overflowY: "hidden",
                 whiteSpace: "nowrap",
@@ -67,27 +70,24 @@ export default function Players() {
             }}
             onWheel={handleWheel}
         >
-           {ostatniHraci.map((player)=>{
-            return (
-                <>
-                {isMobile ?
+           {ostatniHraci.map((player) =>
+                isMobile ? (
                     <PlayerMobile player={player} key={player.id} />
-                    :<Player 
-                            jmeno={player.name}
-                            key={player.id} 
-                            pocetZivotu={player.health} 
-                            pocetKaret={player.cardsInHand} 
-                            postava={player.character} 
-                            naTahu={gameState.turnPlayerId === player.id}
-                            vylozeneKarty={player.inPlayCards}
-                            povoleneUI={gameState.allowedUIElements}
-                            playerId={player.id}
-                            isOnline={player.isOnline}
+                ) : (
+                    <Player
+                        jmeno={player.name}
+                        key={player.id}
+                        pocetZivotu={player.health}
+                        pocetKaret={player.cardsInHand}
+                        postava={player.character}
+                        naTahu={gameState.turnPlayerId === player.id}
+                        vylozeneKarty={player.inPlayCards}
+                        povoleneUI={gameState.allowedUIElements}
+                        playerId={player.id}
+                        isOnline={player.isOnline}
                     />
-               }
-               </>
-            )
-        })}
+                )
+            )}
         </div>
     );
 }

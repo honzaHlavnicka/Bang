@@ -6,6 +6,8 @@ export default function InPlayCards({ vylozeneKarty }: { vylozeneKarty: CardType
     const { setNodeRef, isOver } = useDroppable({ id: "InPlayCards" });
     const { active } = useDndContext();
     const isDraggingAny = Boolean(active);
+    const isEmpty = !vylozeneKarty || vylozeneKarty.length === 0;
+    const showEmptyDragHint = isDraggingAny && isEmpty;
 
     return (
         <div
@@ -33,12 +35,12 @@ export default function InPlayCards({ vylozeneKarty }: { vylozeneKarty: CardType
                     borderRadius: 10,
                     background: isOver
                         ? "rgba(250, 204, 21, 0.28)"
-                        : isDraggingAny
+                        : showEmptyDragHint
                             ? "rgba(250, 204, 21, 0.12)"
                             : "transparent",
                     border: isOver
                         ? "3px dashed #facc15"
-                        : isDraggingAny
+                        : showEmptyDragHint
                             ? "2px dashed rgba(234, 179, 8, 0.85)"
                             : "1px dashed rgba(0, 0, 0, 0.08)",
                     transition: "background-color 0.15s, border-color 0.15s",
