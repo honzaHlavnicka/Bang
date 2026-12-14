@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDroppable } from "@dnd-kit/core";
 import { useGame, type Player } from "../../modules/GameContext";
 import NameTag from "./NameTag";
 import Card from "../Card";
@@ -11,6 +12,9 @@ export default function PlayerMobile({ player }: { player: Player }) {
     const [detailsOpen, setDetailsOpen] = useState(false);
     const { gameState } = useGame();
     const { t } = useTranslation();
+    const { setNodeRef, isOver } = useDroppable({
+        id: `player-${player.id}`,
+    });
 
         const isTheirTurn = player.id === gameState.turnPlayerId;
 
@@ -28,7 +32,18 @@ export default function PlayerMobile({ player }: { player: Player }) {
                     background-color: #fef08a !important;
                 }
             `}</style>
-            <div style={{ backgroundColor: "#f0f0f07", height: "100%",padding:"10px" }} onClick={() => {setDetailsOpen(true);}}>
+            <div
+                ref={setNodeRef}
+                style={{
+                    backgroundColor: isOver ? "rgba(255, 255, 0, 0.35)" : "transparent",
+                    outline: isOver ? "2px dashed #eab308" : "none",
+                    borderRadius: "10px",
+                    transition: "background-color 0.15s, outline 0.15s",
+                    height: "100%",
+                    padding: "10px",
+                }}
+                onClick={() => {setDetailsOpen(true);}}
+            >
                 <NameTag jmeno={player.name} isOnline={player.isOnline} style={{...(isTheirTurn ? {} : { backgroundColor: "white" })}} className={isTheirTurn ? "opponent-turn-active" : ""} />
             { Array.from({length: player.health }).map((_, i) => (
                 <span style={{ color: "red" }} key={i}>❤︎</span>

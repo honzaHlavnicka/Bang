@@ -16,19 +16,27 @@ import org.graalvm.polyglot.Value;
 /**
  * Tato třída bohužel reprezentuje adaptér vyložitelné a zároven hrateln karty.
  * Zde je zamerne porusen DRY, jeliko v javě nelze dědit ze dvou tříd.
+ *
  * @author honza
  */
-public class PolyglotHybridniKarta  extends PolyglotVylozitelnaKarta implements HratelnaKarta{ 
-    
+public class PolyglotHybridniKarta extends PolyglotVylozitelnaKarta implements HratelnaKarta {
+
     public PolyglotHybridniKarta(Hra hra, Balicek<Karta> balicek, Value jsObjekt) {
         super(hra, balicek, jsObjekt);
     }
-    
+
+    public PolyglotHybridniKarta(Hra hra, Balicek<Karta> balicek, Value jsObjekt, PolyglotSandbox sandbox, Hra polyglotHra) {
+        super(hra, balicek, jsObjekt, sandbox, polyglotHra);
+    }
+
     @Override
     public boolean odehrat(Hrac kym) {
-        if (jsObjektKarty.hasMember("odehrat")) {
-            return jsObjektKarty.invokeMember("odehrat", hra, kym).asBoolean();
-        }
-        return false;
+        return spustBezpecne(() -> {
+            if (HodnotaAdapter.maClena(jsObjektKarty, "odehrat")) {
+                Value res = HodnotaAdapter.vyvolej(jsObjektKarty, new String[]{"odehrat"}, polyglotHra, kym, this);
+                return HodnotaAdapter.jakoBoolean(res, false);
+            }
+            return false;
+        }, false);
     }
 }

@@ -58,6 +58,7 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
     private Timer hraCleupTimer = null;
     private TimerTask hraCleupTask = null;
     private final AtomicBoolean konecHryOdeslan = new AtomicBoolean(false);
+    private volatile String posledniVysledkyJson = null;
     
     
     private static final Logger logger = LoggerFactory.getLogger(KomunikatorHryImp.class);
@@ -491,6 +492,13 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
     public void nactiHru(WebSocket conn){
         hra.nactiHru(conn,hraciPodleWebsocketu.get(conn));
         posliKonfiguracniSchema(conn);
+        String vysledkyJson = this.posledniVysledkyJson;
+        if (vysledkyJson != null) {
+            conn.send("vysledkyHry:" + vysledkyJson);
+        }
+        if (konecHryOdeslan.get() || hra.isUkoncena()) {
+            conn.send("konecHry");
+        }
     }
 
     public void posliKonfiguracniSchema(WebSocket conn) {
@@ -927,6 +935,7 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
         }
 
         String json = new JSONArray(idPole).toString();
+        this.posledniVysledkyJson = json;
         posliVsem("vysledkyHry:" + json);
     }
 
@@ -1160,6 +1169,9 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
      */
     public void cleanup() {
         zrusitTimeoutSmezaniHry();
+        if (hra != null) {
+            hra.ukoncit();
+        }
     }
 
     /**

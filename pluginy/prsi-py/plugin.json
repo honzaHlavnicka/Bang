@@ -1,0 +1,8 @@
+{
+  "nazev": "Prší Python",
+  "popis": "Tradiční česká karetní hra Prší implementovaná idiomaticky v Pythonu.",
+  "autor": "Bang SDK",
+  "verze": "1.0.0",
+  "jazyk": "python",
+  "spousteciSoubor": "main.py"
+}

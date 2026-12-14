@@ -45,6 +45,7 @@ public enum Chyba {
      * Vrací zprávu, která by se měla zobrazit uživateli. Tato zpráva by se neměla používat k identifikaci zpráv, protože se může měnit nezávisle na verzi protokolu. Místo toho použij {@link #getKod() metodu getKod()} 
      * @return zpráva v sroézumitelném jazyce
      */
+    @PovolenePluginu
     public String getZprava() {
         return zprava;
     }
@@ -53,6 +54,7 @@ public enum Chyba {
      *
      * @return identifikační kod zprávy, pro rozpoznávací účeli v klientovi
      */
+    @PovolenePluginu
     public int getKod() {
         return kod;
     }
@@ -68,6 +70,7 @@ public enum Chyba {
      * </ul>
      * @return kód skupiny, ke které zpráva patří.
      */
+    @PovolenePluginu
     public int getSkupina() {
         return skupina;
     }

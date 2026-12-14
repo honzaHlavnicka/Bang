@@ -228,4 +228,10 @@ public interface HerniPravidla {
     @PovolenePluginu
     default public void aplikujKonfiguraci(cz.honzaa.bang.sdk.konfigurace.HerniKonfigurace konfigurace) {
     }
+
+    /**
+     * Volá se při ukončení nebo úklidu hry pro uvolnění zdrojů pravidel (např. sandbox kontextu, časovačů).
+     */
+    default public void znicPravidla() {
+    }
 }

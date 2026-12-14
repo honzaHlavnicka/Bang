@@ -123,54 +123,102 @@ public class NacitacPluginu {
     
     
     
-    private static List<HerniPlugin> nactiPluginyZManifestu(Path cesta) {
+    private static final long MAX_VELIKOST_MANIFESTU = 64 * 1024;      // 64 KB
+    private static final long MAX_VELIKOST_SKRIPTU = 1024 * 1024;      // 1 MB
+
+    public static List<HerniPlugin> nactiPluginyZManifestu(Path cesta) {
         List<HerniPlugin> pluginy = new ArrayList<>();
 
         try {
-            // otevření souuboru
+            if (!Files.isRegularFile(cesta) || Files.size(cesta) > MAX_VELIKOST_MANIFESTU) {
+                logger.error("Manifest {} neexistuje nebo překračuje povolenou velikost!", cesta);
+                return pluginy;
+            }
+
+            // otevření souboru
             String jsonText = Files.readString(cesta);
 
-            // kontrola, zda je manifest.json (parsování JSONu přes org.json)
+            // kontrola, zda je plugin.json validní JSON
             JSONObject json = new JSONObject(jsonText);
+
+            String nazev = json.getString("nazev").trim();
+            if (nazev.isEmpty()) {
+                logger.error("Manifest {} má prázdný název pluginu!", cesta);
+                return pluginy;
+            }
+
+            String surovyJazyk = json.optString("jazyk", "js");
+            String normalizovanyJazyk = cz.honzaa.bang.javascript.Tovarna.normalizujJazyk(surovyJazyk);
+            if (normalizovanyJazyk == null) {
+                logger.error("Nepodporovaný jazyk '{}' v manifestu {} pro plugin {} (povoleno: js, python).",
+                        surovyJazyk, cesta, nazev);
+                return pluginy;
+            }
+
+            String vychoziSoubor = "python".equals(normalizovanyJazyk) ? "main.py" : "main.js";
+            String spousteciSoubor = json.optString("spousteciSoubor", vychoziSoubor).trim();
+            if (spousteciSoubor.isEmpty()) {
+                spousteciSoubor = vychoziSoubor;
+            }
 
             // načtení do record
             PluginManifest manifest = new PluginManifest(
-                json.getString("nazev"),
+                nazev,
                 json.optString("autor", "Neznámý autor"),
-                json.optString("jazyk", "js"),
-                json.optString("popis", json.getString("nazev")),
-                json.optString("URLPravidel", "Neznámý název"),
+                normalizovanyJazyk,
+                json.optString("popis", nazev),
+                json.optString("URLPravidel", ""),
                 json.optString("verze", "1.0.0"),
-                json.optString("spousteciSoubor","main.js")
+                spousteciSoubor
             );
-            
-            Path cestaKSkriptu = cesta.getParent().resolve(manifest.spousteciSoubor());
-            
-            if (!Files.exists(cestaKSkriptu)) {
-                logger.error("Vstupní skript {} pro plugin {} nebyl nalezen vedle manifestu!", 
-                             manifest.spousteciSoubor(), manifest.nazev());
-                return pluginy; // Vracíme prázdný list, plugin neprošel validací
+
+            Path slozkaPluginu = cesta.getParent().toRealPath();
+            Path cestaKSkriptu = slozkaPluginu.resolve(manifest.spousteciSoubor()).normalize();
+
+            if (!cestaKSkriptu.startsWith(slozkaPluginu)) {
+                logger.error("Bezpečnostní chyba: Vstupní skript '{}' pluginu '{}' směřuje mimo složku pluginu!",
+                        manifest.spousteciSoubor(), manifest.nazev());
+                return pluginy;
             }
 
-            String zdrojovyKod = Files.readString(cestaKSkriptu);
-            
+            if (!Files.exists(cestaKSkriptu) || !Files.isRegularFile(cestaKSkriptu)) {
+                logger.error("Vstupní skript {} pro plugin {} nebyl nalezen vedle manifestu!",
+                             manifest.spousteciSoubor(), manifest.nazev());
+                return pluginy;
+            }
+
+            // Kontrola reálné cesty po vyhodnocení případných symlinků
+            Path realnaCestaKSkriptu = cestaKSkriptu.toRealPath();
+            if (!realnaCestaKSkriptu.startsWith(slozkaPluginu)) {
+                logger.error("Bezpečnostní chyba: Symlink vstupního skriptu '{}' pluginu '{}' směřuje mimo složku pluginu!",
+                        manifest.spousteciSoubor(), manifest.nazev());
+                return pluginy;
+            }
+
+            if (Files.size(realnaCestaKSkriptu) > MAX_VELIKOST_SKRIPTU) {
+                logger.error("Skript {} pluginu {} překračuje maximální povolenou velikost ({} B)!",
+                        manifest.spousteciSoubor(), manifest.nazev(), MAX_VELIKOST_SKRIPTU);
+                return pluginy;
+            }
+
+            String zdrojovyKod = Files.readString(realnaCestaKSkriptu);
+
             Source zdroj = Source.newBuilder(
                     manifest.jazyk(),
                     zdrojovyKod,
                     manifest.spousteciSoubor()
             ).build();
-            
-            
+
             // Instancování polyglot pluginu
-            HerniPlugin plugin = new PolyglotPlugin(manifest, zdroj, cesta.getParent());
+            HerniPlugin plugin = new PolyglotPlugin(manifest, zdroj, slozkaPluginu);
             pluginy.add(plugin);
-            
-            logger.info("Načten skriptovaný plugin: {} (v{})", manifest.nazev(), manifest.verze());
+
+            logger.info("Načten skriptovaný plugin: {} [{}] (v{})", manifest.nazev(), manifest.jazyk(), manifest.verze());
 
         } catch (Exception e) {
             logger.error("Chyba při načítání pluginu z manifestu {}: {}", cesta.getFileName(), e.getMessage());
         }
-        
+
         return pluginy;
     }
     

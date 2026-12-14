@@ -111,7 +111,7 @@ export default function CentralPanel() {
                 justifyContent: "center",
                 gap: isMobile ? "6px" : "20px"
             }}>
-                {gameState.allowedUIElements.includes("OHEN") && !isMobile ?
+                {gameState.allowedUIElements.includes("OHEN") ?
                     <Fire />
                 : null}
                 {gameState.allowedUIElements.includes("ODHAZOVACI_BALICEK") ?
