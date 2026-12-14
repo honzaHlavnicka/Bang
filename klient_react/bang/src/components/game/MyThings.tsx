@@ -176,13 +176,23 @@ function DesktopProfileDropZone({
     canPutInPlay: boolean;
     children: React.ReactNode;
 }) {
-    const { setNodeRef } = useDroppable({
+    const { setNodeRef, isOver } = useDroppable({
         id: "InPlayCardsProfile",
         disabled: !canPutInPlay,
     });
 
     return (
-        <div ref={setNodeRef} style={{ marginRight: "32px", width: "fit-content" }}>
+        <div
+            ref={setNodeRef}
+            style={{
+                marginRight: "32px",
+                width: "fit-content",
+                borderRadius: "10px",
+                backgroundColor: isOver ? "rgba(250, 204, 21, 0.28)" : "transparent",
+                outline: isOver ? "2px dashed #facc15" : "none",
+                transition: "background-color 0.15s, outline 0.15s",
+            }}
+        >
             {children}
         </div>
     );
