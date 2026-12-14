@@ -20,3 +20,8 @@ body,html{
     overscroll-behavior: none !important;
     -webkit-overflow-scrolling: auto !important;
 }
+
+body.drag-drop-not-allowed,
+body.drag-drop-not-allowed * {
+    cursor: not-allowed !important;
+}

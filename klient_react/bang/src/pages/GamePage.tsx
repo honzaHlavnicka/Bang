@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import MyThings from "../components/game/MyThings";
 import Players from "../components/game/Players";
 import CentralPanel from "../components/game/CentralPanel";
@@ -15,10 +15,14 @@ import {
     useSensors,
     type CollisionDetection,
     type DragEndEvent,
+    type DragOverEvent,
     type DragStartEvent,
+    type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { useGame } from "../modules/GameContext";
 import { DirectionalTouchSensor } from "../modules/DirectionalTouchSensor";
+import { useIsMobile } from "../modules/useWindowDimentions";
+import { canDropCardOnTarget } from "../modules/cardDropRules";
 
 const pointerFirstCollision: CollisionDetection = (args) => {
     const pointerCollisions = pointerWithin(args);
@@ -30,6 +34,7 @@ const pointerFirstCollision: CollisionDetection = (args) => {
 
 export default function GamePage() {
     const { gameState, playCard, fireCard, putCardInPlay, putCardInPlayOnPlayer } = useGame();
+    const isMobile = useIsMobile();
     const [activeDragMeta, setActiveDragMeta] = useState<{
         id: number;
         width: number | null;
@@ -37,7 +42,9 @@ export default function GamePage() {
         offsetY: number;
         isRotated: boolean;
         isInLine: boolean;
+        isTouch: boolean;
     } | null>(null);
+    const [overId, setOverId] = useState<UniqueIdentifier | null>(null);
 
     const sensors = useSensors(
         useSensor(MouseSensor, {
@@ -61,7 +68,25 @@ export default function GamePage() {
         );
     }, [activeDragMeta, gameState.handCards, gameState.inPlayCards]);
 
+    const isInvalidOver = Boolean(
+        activeCard && overId != null && !canDropCardOnTarget(activeCard, overId)
+    );
+    const showMobileInvalidCross = isInvalidOver && (isMobile || Boolean(activeDragMeta?.isTouch));
+    const showDesktopNotAllowedCursor = isInvalidOver && !activeDragMeta?.isTouch;
+
+    useEffect(() => {
+        if (showDesktopNotAllowedCursor) {
+            document.body.classList.add("drag-drop-not-allowed");
+        } else {
+            document.body.classList.remove("drag-drop-not-allowed");
+        }
+        return () => {
+            document.body.classList.remove("drag-drop-not-allowed");
+        };
+    }, [showDesktopNotAllowedCursor]);
+
     function onDragStart(event: DragStartEvent) {
+        setOverId(null);
         const cardId = Number(event.active.id);
         if (Number.isNaN(cardId)) {
             setActiveDragMeta(null);
@@ -79,6 +104,7 @@ export default function GamePage() {
             offsetX = imgRect.left - wrapperRect.left;
             offsetY = imgRect.top - wrapperRect.top;
         }
+        const isTouch = Boolean(event.activatorEvent?.type?.startsWith("touch"));
         setActiveDragMeta({
             id: cardId,
             width,
@@ -86,15 +112,22 @@ export default function GamePage() {
             offsetY,
             isRotated: Boolean(data?.isRotated),
             isInLine: Boolean(data?.isInLine),
+            isTouch,
         });
+    }
+
+    function onDragOver(event: DragOverEvent) {
+        setOverId(event.over?.id ?? null);
     }
 
     function onDragCancel() {
         setActiveDragMeta(null);
+        setOverId(null);
     }
 
     function onDragEnd(event: DragEndEvent) {
         setActiveDragMeta(null);
+        setOverId(null);
         if (event.over?.id === "discardPile") {
             const cardId = parseInt(event.active.id as string);
             playCard(cardId);
@@ -117,6 +150,7 @@ export default function GamePage() {
             sensors={sensors}
             collisionDetection={pointerFirstCollision}
             onDragStart={onDragStart}
+            onDragOver={onDragOver}
             onDragEnd={onDragEnd}
             onDragCancel={onDragCancel}
         >
@@ -130,9 +164,12 @@ export default function GamePage() {
                 {activeCard && activeDragMeta ? (
                     <div
                         style={{
+                            position: "relative",
                             pointerEvents: "none",
                             transform: `translate3d(${activeDragMeta.offsetX}px, ${activeDragMeta.offsetY}px, 0)`,
-                            filter: "drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4))",
+                            filter: showMobileInvalidCross
+                                ? "drop-shadow(0 0 12px rgba(220, 38, 38, 0.75))"
+                                : "drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4))",
                         }}
                     >
                         <Card
@@ -148,6 +185,34 @@ export default function GamePage() {
                                 rotate: activeDragMeta.isRotated && activeDragMeta.isInLine ? "4deg" : "0deg",
                             }}
                         />
+                        {showMobileInvalidCross ? (
+                            <div
+                                data-testid="invalid-drop-cross"
+                                aria-hidden="true"
+                                style={{
+                                    position: "absolute",
+                                    top: "-12px",
+                                    left: "50%",
+                                    transform: "translateX(-50%)",
+                                    width: "34px",
+                                    height: "34px",
+                                    borderRadius: "50%",
+                                    backgroundColor: "rgba(220, 38, 38, 0.95)",
+                                    color: "#ffffff",
+                                    border: "2px solid #ffffff",
+                                    boxShadow: "0 3px 10px rgba(0, 0, 0, 0.45)",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontSize: "20px",
+                                    fontWeight: 800,
+                                    lineHeight: 1,
+                                    zIndex: 2,
+                                }}
+                            >
+                                ✕
+                            </div>
+                        ) : null}
                     </div>
                 ) : null}
             </DragOverlay>
