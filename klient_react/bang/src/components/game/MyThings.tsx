@@ -138,7 +138,7 @@ export default function MyThings() {
     const isMyTurn = gameState.playerId === gameState.turnPlayerId;
 
     return (
-        <div style={{ width: "100%", display: "flex", flexDirection: "row", justifyContent: "center", alignItems: "flex-end", flex: "0 0 auto", }}>
+        <div style={{ width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "row", justifyContent: "center", alignItems: "flex-end", flex: "0 0 auto" }}>
             <style>{`
                 @keyframes myTurnPulse {
                     0% { transform: scale(1); box-shadow: 0 0 5px rgba(234, 179, 8, 0.5); }
@@ -159,7 +159,7 @@ export default function MyThings() {
                     {gameState.allowedUIElements.includes("ZIVOTY") ?  <Card image={`/img/velkeZivoty/${zdravy}zivoty.png`} />: null}
                 </div>
             </DesktopProfileDropZone>
-            <div style={{flex: 1, display: "flex", justifyContent: "center",flexDirection:(hasVerticalSpace ? "column" : "row"), zIndex:3, alignItems: "center" }}>
+            <div style={{flex: 1, minWidth: 0, display: "flex", justifyContent: "center",flexDirection:(hasVerticalSpace ? "column" : "row"), zIndex:3, alignItems: "center" }}>
                 {(gameState.allowedUIElements.includes("VYLOZENE_KARTY")) ?
                     <InPlayCards vylozeneKarty={vylozeneKarty} />
                 : null}
