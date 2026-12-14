@@ -209,6 +209,48 @@ public class KomunikatorHryImpTest {
 
         List<String> newMessages = getAllSentMessages(newConn);
         assertTrue(newMessages.stream().anyMatch(m -> m.equals("hraZacala")));
+        assertFalse(newMessages.stream().anyMatch(m -> m.equals("konecHry")));
+        assertFalse(newMessages.stream().anyMatch(m -> m.startsWith("vysledkyHry:")));
+    }
+
+    @Test
+    @DisplayName("Vracející se hráč do ukončené hry obdrží vysledkyHry i konecHry")
+    public void testVraciSeHracPriUkonceneHreSVysledky() {
+        String token = extractToken(mockConn);
+        komunikator.getHra().setZahajena(true);
+        komunikator.posliVysledky(new Hrac[][]{{hrac1}});
+        komunikator.posliKonecHry();
+        komunikator.getHra().ukoncit();
+
+        WebSocket newConn = mock(WebSocket.class);
+        when(newConn.isOpen()).thenReturn(true);
+        assertTrue(komunikator.vraciSeHrac(newConn, token));
+
+        List<String> newMessages = getAllSentMessages(newConn);
+        assertTrue(newMessages.contains("hraZacala"));
+        assertTrue(newMessages.contains("vysledkyHry:[[" + hrac1.getId() + "]]"));
+        assertTrue(newMessages.contains("konecHry"));
+        assertTrue(
+                newMessages.indexOf("vysledkyHry:[[" + hrac1.getId() + "]]") < newMessages.indexOf("konecHry"),
+                "Výsledky hry by měly přijít před konecHry"
+        );
+    }
+
+    @Test
+    @DisplayName("Vracející se hráč do hry ukončené přes posliKonecHry (bez hra.ukoncit) obdrží konecHry i výsledky")
+    public void testVraciSeHracPriUkonceneHreBezHraUkoncit() {
+        String token = extractToken(mockConn);
+        komunikator.getHra().setZahajena(true);
+        komunikator.posliVysledky(new Hrac[][]{{hrac1}});
+        komunikator.posliKonecHry();
+
+        WebSocket newConn = mock(WebSocket.class);
+        when(newConn.isOpen()).thenReturn(true);
+        assertTrue(komunikator.vraciSeHrac(newConn, token));
+
+        List<String> newMessages = getAllSentMessages(newConn);
+        assertTrue(newMessages.contains("vysledkyHry:[[" + hrac1.getId() + "]]"));
+        assertTrue(newMessages.contains("konecHry"));
     }
 
     // ==========================================

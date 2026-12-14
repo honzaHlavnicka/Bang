@@ -332,12 +332,16 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
         }
         
         // UI prvky dostupné pro hráče
-        JSONArray povoleneUIJSON = new JSONArray();
-        UIPrvek[] povoleneUI = herniPravidla.getViditelnePrvky();
-        for (int i = 0; i < povoleneUI.length; i++) {
-            povoleneUIJSON.put(i, povoleneUI[i].name());
+        if (herniPravidla != null) {
+            UIPrvek[] povoleneUI = herniPravidla.getViditelnePrvky();
+            if (povoleneUI != null) {
+                JSONArray povoleneUIJSON = new JSONArray();
+                for (int i = 0; i < povoleneUI.length; i++) {
+                    povoleneUIJSON.put(i, povoleneUI[i].name());
+                }
+                conn.send("povoleneUI:" + povoleneUIJSON.toString());
+            }
         }
-        conn.send("povoleneUI:" + povoleneUIJSON.toString());
         
         // Počty životů všech hráčů (znovu pro jistotu)
         for (HracImp hrac1 : hraci) {
