@@ -1,13 +1,8 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
-
-Toto je domácí verze souborů z programování.
- */
 package cz.honzaa.bang.pluginy.vybusnakotatka;
 
 import cz.honzaa.bang.sdk.Balicek;
 import cz.honzaa.bang.sdk.HerniPravidla;
+import cz.honzaa.bang.sdk.Hra;
 import cz.honzaa.bang.sdk.Hrac;
 import cz.honzaa.bang.sdk.Karta;
 
@@ -16,6 +11,14 @@ import cz.honzaa.bang.sdk.Karta;
  * @author honza
  */
 public class PravidlaKotatek implements HerniPravidla{
+    private Hra hra;
+    
+    
+    public PravidlaKotatek(Hra hra) {
+        this.hra = hra;
+    }
+    
+    
 
     @Override
     public void poSpusteniHry() {
@@ -48,7 +51,11 @@ public class PravidlaKotatek implements HerniPravidla{
 
     @Override
     public boolean hracChceLiznout(Hrac kdo) {
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+        if(kdo.jeNaTahu()){
+            kdo.lizni();
+            hra.getSpravceTahu().dalsiHrac();
+        }
+        return false;
     }
 
     @Override
