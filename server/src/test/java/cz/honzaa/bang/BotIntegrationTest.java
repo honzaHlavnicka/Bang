@@ -226,4 +226,17 @@ public class BotIntegrationTest {
         komLimit.prislaZprava(mockConnAdmin2, "pridejBota:Bot 4");
         verify(mockConnAdmin2).send(contains("limit_botu_dosazen"));
     }
+
+    @Test
+    public void testBotZahajeniHryAStavZivota() {
+        assertTrue(komunikator.pridejBota("Botík"), "Bot by měl být úspěšně přidán");
+        HracImp botHrac = (HracImp) komunikator.getHra().getHraci().get(1);
+
+        komunikator.prislaZprava(mockConnAdmin, "zahajeniHry");
+        assertTrue(komunikator.getHra().isZahajena(), "Hra by měla být zahájena");
+        assertTrue(botHrac.isBot(), "Hráč musí být označen jako bot");
+        assertNotNull(botHrac.getBotInstance(), "Po zahájení hry musí mít bot přiřazenu botInstance");
+        assertTrue(botHrac.jeZivy(), "Bot musí mít po zahájení hry jeZivy() == true");
+        assertTrue(admin.jeZivy(), "Admin musí mít po zahájení hry jeZivy() == true");
+    }
 }

@@ -3,6 +3,26 @@
 .gitignore
 .github
 
+# Dokumentace a podklady
+docs/
+o-hrach/
+proxy/
+README.md
+TODO.md
+LICENSE
+
+# Lokální a legacy skripty
+doprodukce.sh
+build.sh
+donoveprodukce.sh
+test.sh
+
+# IDE konfigurace
+.idea/
+.vscode/
+nbproject/
+*.iml
+
 # Maven build artifacts
 **/target/
 build/
@@ -15,8 +35,8 @@ klient_react/bang/.vite/
 # Environment & deployment secrets
 .env
 .env.deploy
+.env.deploy.*
 *.local
 
 # Logs & scratch
 *.log
-test.sh

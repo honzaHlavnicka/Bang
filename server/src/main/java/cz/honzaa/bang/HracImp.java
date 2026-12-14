@@ -350,8 +350,18 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
         }
     }
 
+    private static long defaultBotDelayMs = Long.getLong("bang.bot.delay", 1500);
+
+    public static void setDefaultBotDelayMs(long delay) {
+        defaultBotDelayMs = delay;
+    }
+
+    public static long getDefaultBotDelayMs() {
+        return defaultBotDelayMs;
+    }
+
     public void naplanujTahBota() {
-        naplanujTahBota(1500); //todo: nehardcodovat - metoda v bot
+        naplanujTahBota(defaultBotDelayMs);
     }
 
     public void naplanujTahBota(long delayMs) {

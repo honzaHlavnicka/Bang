@@ -30,9 +30,6 @@ public class PrsiBotTest {
 
     @Test
     public void testPrsiBotOdehrajeKartuPokudMuze() {
-        when(mockHrac.jeNaTahu()).thenReturn(true);
-        when(mockHrac.jeZivy()).thenReturn(true);
-
         Balicek<Karta> odhazovaci = mock(Balicek.class);
         PrsiKarta vrchni = new PrsiKarta(mockHra, odhazovaci, PrsiBarva.CERVENE, PrsiHodnota.SEDMA);
         when(odhazovaci.nahledni()).thenReturn(vrchni);
@@ -48,9 +45,6 @@ public class PrsiBotTest {
 
     @Test
     public void testPrsiBotLiznePokudNemaKartu() {
-        when(mockHrac.jeNaTahu()).thenReturn(true);
-        when(mockHrac.jeZivy()).thenReturn(true);
-
         Balicek<Karta> odhazovaci = mock(Balicek.class);
         PrsiKarta vrchni = new PrsiKarta(mockHra, odhazovaci, PrsiBarva.CERVENE, PrsiHodnota.SEDMA);
         when(odhazovaci.nahledni()).thenReturn(vrchni);

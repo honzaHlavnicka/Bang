@@ -28,7 +28,10 @@ services:
       - server
     networks:
       - bang_net
+      - caddy
 
 networks:
   bang_net:
     driver: bridge
+  caddy:
+    external: true
