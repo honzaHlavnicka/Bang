@@ -19,11 +19,11 @@ export default defineConfig({
             if (id.includes('posthog')) {
               return 'szn-provider';
             }
-            if (id.includes('i18next')) {
-              return 'i18n';
-            }
             if (id.includes('react') || id.includes('scheduler')) {
               return 'react-core';
+            }
+            if (id.includes('i18next')) {
+              return 'i18n';
             }
           }
           if (id.includes('locales/cs.json')) {

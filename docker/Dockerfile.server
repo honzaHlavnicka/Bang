@@ -21,10 +21,13 @@ RUN mkdir -p /staging/all_plugins && \
     for jar in pluginy/*/target/*.jar; do \
         if [ -f "$jar" ]; then \
             filename=$(basename "$jar"); \
-            if [[ ! "$filename" =~ ^original- && ! "$filename" =~ -sources\.jar$ && ! "$filename" =~ -javadoc\.jar$ ]]; then \
-                plugin_name=$(echo "$filename" | sed -E 's/-[0-9].*\.jar$//'); \
-                cp "$jar" "/staging/all_plugins/${plugin_name}.jar"; \
-            fi; \
+            case "$filename" in \
+                original-*|*-sources.jar|*-javadoc.jar) ;; \
+                *) \
+                    plugin_name=$(echo "$filename" | sed -E 's/-[0-9].*\.jar$//'); \
+                    cp "$jar" "/staging/all_plugins/${plugin_name}.jar"; \
+                    ;; \
+            esac; \
         fi; \
     done && \
     for d in pluginy/*/; do \

@@ -24,9 +24,9 @@ should_include_plugin() {
 
     if [ -n "$ZAHRNUTE_PLUGINY" ]; then
         IFS=',' read -ra ADDR <<< "$ZAHRNUTE_PLUGINY"
-        for item in "${ADDR[@]}"; do
+        for p_item in "${ADDR[@]}"; do
             local clean_item
-            clean_item=$(normalize_plugin_name "$item")
+            clean_item=$(normalize_plugin_name "$p_item")
             if [ "$clean_item" = "$norm_name" ] || [ "$clean_item" = "${norm_name//-/}" ] || [ "${clean_item//-/}" = "$norm_name" ]; then
                 return 0
             fi
@@ -34,9 +34,9 @@ should_include_plugin() {
         return 1
     elif [ -n "$VYRAZENE_PLUGINY" ]; then
         IFS=',' read -ra ADDR <<< "$VYRAZENE_PLUGINY"
-        for item in "${ADDR[@]}"; do
+        for p_item in "${ADDR[@]}"; do
             local clean_item
-            clean_item=$(normalize_plugin_name "$item")
+            clean_item=$(normalize_plugin_name "$p_item")
             if [ "$clean_item" = "$norm_name" ] || [ "$clean_item" = "${norm_name//-/}" ] || [ "${clean_item//-/}" = "$norm_name" ]; then
                 return 1
             fi
@@ -63,7 +63,7 @@ if [ -d "$ALL_PLUGINS_DIR" ]; then
             plugin_key="${base_name%.jar}"
 
             if should_include_plugin "$plugin_key"; then
-                cp -r "$item" "$PLUGINS_DIR/"
+                cp -r "$ALL_PLUGINS_DIR/$base_name" "$PLUGINS_DIR/"
                 echo "   -> Aktivován plugin: $base_name"
             else
                 echo "   -> Vyřazen plugin: $base_name"

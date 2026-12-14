@@ -7,7 +7,7 @@ WORKDIR /app
 
 # Instalace závislostí
 COPY klient_react/bang/package.json klient_react/bang/package-lock.json ./
-RUN npm ci
+RUN npm ci --legacy-peer-deps
 
 # Zkopírování zdrojových kódů klienta
 COPY klient_react/bang ./
