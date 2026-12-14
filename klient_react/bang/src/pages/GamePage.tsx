@@ -21,7 +21,6 @@ import {
 } from "@dnd-kit/core";
 import { useGame } from "../modules/GameContext";
 import { DirectionalTouchSensor } from "../modules/DirectionalTouchSensor";
-import { useIsMobile } from "../modules/useWindowDimentions";
 import { canDropCardOnTarget } from "../modules/cardDropRules";
 
 const pointerFirstCollision: CollisionDetection = (args) => {
@@ -34,7 +33,6 @@ const pointerFirstCollision: CollisionDetection = (args) => {
 
 export default function GamePage() {
     const { gameState, playCard, fireCard, putCardInPlay, putCardInPlayOnPlayer } = useGame();
-    const isMobile = useIsMobile();
     const [activeDragMeta, setActiveDragMeta] = useState<{
         id: number;
         width: number | null;
@@ -71,7 +69,6 @@ export default function GamePage() {
     const isInvalidOver = Boolean(
         activeCard && overId != null && !canDropCardOnTarget(activeCard, overId)
     );
-    const showMobileInvalidCross = isInvalidOver && (isMobile || Boolean(activeDragMeta?.isTouch));
     const showDesktopNotAllowedCursor = isInvalidOver && !activeDragMeta?.isTouch;
 
     useEffect(() => {
@@ -167,7 +164,7 @@ export default function GamePage() {
                             position: "relative",
                             pointerEvents: "none",
                             transform: `translate3d(${activeDragMeta.offsetX}px, ${activeDragMeta.offsetY}px, 0)`,
-                            filter: showMobileInvalidCross
+                            filter: isInvalidOver
                                 ? "drop-shadow(0 0 12px rgba(220, 38, 38, 0.75))"
                                 : "drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4))",
                         }}
@@ -185,7 +182,7 @@ export default function GamePage() {
                                 rotate: activeDragMeta.isRotated && activeDragMeta.isInLine ? "4deg" : "0deg",
                             }}
                         />
-                        {showMobileInvalidCross ? (
+                        {isInvalidOver ? (
                             <div
                                 data-testid="invalid-drop-cross"
                                 aria-hidden="true"
