@@ -151,24 +151,42 @@ export default function MyThings() {
                     background-color: #fef08a !important;
                 }
             `}</style>
-            <div style={{ marginRight: "32px", width: "fit-content" }}>
+            <DesktopProfileDropZone canPutInPlay={canPutInPlay}>
                 <NameTag jmeno={jmeno || t("nepojmenovaný hráč")} isDead={isDead} showDeadIndicator={gameState.allowedUIElements.includes("ZIVOTY")} style={{...(isMyTurn ? {} : { backgroundColor: "white" })}} className={isMyTurn ? "my-turn-active" : ""} />
                 <div style={{display:"flex",justifyContent:"center"}}>
                     {gameState.allowedUIElements.includes("ROLE") ?    <Card onClick={() => setIsRoleVisible(!isRoleVisible)} image={isRoleVisible ? `/img/karty/role/${role}.png` : "/img/karty/role/zezadu.png"} />: null}
                     {gameState.allowedUIElements.includes("POSTAVA") ? <Card image={`/img/karty/postavy/${postava}.png`} />: null}
                     {gameState.allowedUIElements.includes("ZIVOTY") ?  <Card image={`/img/velkeZivoty/${zdravy}zivoty.png`} />: null}
                 </div>
-            </div>
+            </DesktopProfileDropZone>
             <div style={{flex: 1, display: "flex", justifyContent: "center",flexDirection:(hasVerticalSpace ? "column" : "row"), zIndex:3, alignItems: "center" }}>
                 {(gameState.allowedUIElements.includes("VYLOZENE_KARTY")) ?
                     <InPlayCards vylozeneKarty={vylozeneKarty} />
                 : null}
-                <Cards onClickCard={CardClick} cards={karty}/>
+                <Cards cards={karty}/>
             </div>
         </div>
     );
 }
 
+function DesktopProfileDropZone({
+    canPutInPlay,
+    children,
+}: {
+    canPutInPlay: boolean;
+    children: React.ReactNode;
+}) {
+    const { setNodeRef } = useDroppable({
+        id: "InPlayCardsProfile",
+        disabled: !canPutInPlay,
+    });
+
+    return (
+        <div ref={setNodeRef} style={{ marginRight: "32px", width: "fit-content" }}>
+            {children}
+        </div>
+    );
+}
 
 function MobileInPlayRow({
     canPutInPlay,

@@ -33,6 +33,8 @@ export default function GamePage() {
     const [activeDragMeta, setActiveDragMeta] = useState<{
         id: number;
         width: number | null;
+        offsetX: number;
+        offsetY: number;
         isRotated: boolean;
         isInLine: boolean;
     } | null>(null);
@@ -66,11 +68,22 @@ export default function GamePage() {
             return;
         }
         const data = event.active.data.current as { isRotated?: boolean; isInLine?: boolean } | undefined;
-        const imgEl = document.querySelector(`[data-draggable-card-id="${cardId}"] img`) as HTMLImageElement | null;
+        const wrapperEl = document.querySelector(`[data-draggable-card-id="${cardId}"]`) as HTMLElement | null;
+        const imgEl = wrapperEl?.querySelector("img") as HTMLImageElement | null;
         const width = imgEl && imgEl.offsetWidth > 0 ? imgEl.offsetWidth : null;
+        let offsetX = 0;
+        let offsetY = 0;
+        if (wrapperEl && imgEl) {
+            const wrapperRect = wrapperEl.getBoundingClientRect();
+            const imgRect = imgEl.getBoundingClientRect();
+            offsetX = imgRect.left - wrapperRect.left;
+            offsetY = imgRect.top - wrapperRect.top;
+        }
         setActiveDragMeta({
             id: cardId,
             width,
+            offsetX,
+            offsetY,
             isRotated: Boolean(data?.isRotated),
             isInLine: Boolean(data?.isInLine),
         });
@@ -88,7 +101,7 @@ export default function GamePage() {
         } else if (event.over?.id === "fire") {
             const cardId = parseInt(event.active.id as string);
             fireCard(cardId);
-        } else if (event.over?.id === "InPlayCards") {
+        } else if (event.over?.id === "InPlayCards" || event.over?.id === "InPlayCardsProfile") {
             const cardId = parseInt(event.active.id as string);
             putCardInPlay(cardId);
         } else if (event.over?.id?.toString().startsWith("player-")) {
@@ -118,6 +131,7 @@ export default function GamePage() {
                     <div
                         style={{
                             pointerEvents: "none",
+                            transform: `translate3d(${activeDragMeta.offsetX}px, ${activeDragMeta.offsetY}px, 0)`,
                             filter: "drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4))",
                         }}
                     >

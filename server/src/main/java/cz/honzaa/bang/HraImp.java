@@ -301,7 +301,7 @@ public class HraImp implements cz.honzaa.bang.sdk.Hra{
 
         // Karty v ruce hráče
         for (Karta karta : hrac.getKarty()) {
-            conn.send(karta.toJSONold());
+            conn.send("novaKarta:" + karta.toJSON());
         }
         
         // Seznam všech hráčů s jejich základními informacemi

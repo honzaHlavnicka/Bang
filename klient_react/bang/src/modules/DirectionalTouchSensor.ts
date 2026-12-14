@@ -1,6 +1,7 @@
 import type { SensorInstance, SensorProps } from "@dnd-kit/core";
 import type { Coordinates } from "@dnd-kit/utilities";
 import type { TouchEvent as ReactTouchEvent } from "react";
+import { HAPTIC_DROP_MS, HAPTIC_PICKUP_MS, vibrateDrop, vibratePickup } from "./haptics";
 
 export type TouchGestureIntent = "pending" | "drag" | "scroll";
 
@@ -22,12 +23,18 @@ export interface DirectionalTouchSensorOptions {
      * Default: 12ms.
      */
     hapticMs?: number;
+    /**
+     * Optional haptic vibration duration in ms when a dragged card is dropped. Set to 0 to disable.
+     * Default: 18ms.
+     */
+    dropHapticMs?: number;
     onActivation?: (event: { event: TouchEvent }) => void;
 }
 
 export const DEFAULT_DEADZONE_PX = 8;
 export const DEFAULT_MIN_DRAG_ANGLE_DEG = 40;
-export const DEFAULT_HAPTIC_MS = 12;
+export const DEFAULT_HAPTIC_MS = HAPTIC_PICKUP_MS;
+export const DEFAULT_DROP_HAPTIC_MS = HAPTIC_DROP_MS;
 
 /**
  * Classifies a touch gesture based on displacement vector and angle from horizontal.
@@ -191,13 +198,7 @@ export class DirectionalTouchSensor implements SensorInstance {
             event.preventDefault();
 
             const hapticMs = this.props.options?.hapticMs ?? DEFAULT_HAPTIC_MS;
-            if (hapticMs > 0 && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-                try {
-                    navigator.vibrate(hapticMs);
-                } catch {
-                    // Ignore vibration errors on restricted devices
-                }
-            }
+            vibratePickup(hapticMs);
 
             try {
                 window.getSelection()?.removeAllRanges();
@@ -224,6 +225,8 @@ export class DirectionalTouchSensor implements SensorInstance {
 
         if (this.state === "drag") {
             this.detach();
+            const dropHapticMs = this.props.options?.dropHapticMs ?? DEFAULT_DROP_HAPTIC_MS;
+            vibrateDrop(dropHapticMs);
             this.props.onEnd();
         } else {
             this.abort();

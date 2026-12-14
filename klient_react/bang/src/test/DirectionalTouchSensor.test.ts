@@ -256,4 +256,29 @@ describe("DirectionalTouchSensor", () => {
         window.dispatchEvent(createFakeTouchEvent("touchcancel", []));
         expect(spies.onCancel).toHaveBeenCalledTimes(1);
     });
+
+    it("spustí haptickou odezvu při chytnutí i při upuštění karty", async () => {
+        const vibrateMock = vi.fn().mockReturnValue(true);
+        Object.defineProperty(navigator, "vibrate", {
+            value: vibrateMock,
+            configurable: true,
+        });
+
+        const startTouch = createFakeTouch(1, 200, 500);
+        const { props } = createSensorProps(startTouch);
+        new DirectionalTouchSensor(props);
+
+        // Chytnutí karty
+        window.dispatchEvent(createFakeTouchEvent("touchmove", [createFakeTouch(1, 200, 470)]));
+        expect(vibrateMock).toHaveBeenCalledWith(12);
+
+        // Upuštění karty
+        window.dispatchEvent(createFakeTouchEvent("touchend", [], [createFakeTouch(1, 200, 300)]));
+        expect(vibrateMock).toHaveBeenLastCalledWith(18);
+
+        // Dvojitá chybová vibrace ("ne-ne")
+        const { vibrateError, HAPTIC_ERROR_PATTERN } = await import("../modules/haptics");
+        vibrateError();
+        expect(vibrateMock).toHaveBeenLastCalledWith(HAPTIC_ERROR_PATTERN);
+    });
 });

@@ -63,14 +63,7 @@ public abstract class Karta{
      */
     @Deprecated
     public final String toJSONold(){
-        StringBuilder sb = new StringBuilder("novaKarta:{\"jmeno\":\"");
-        sb.append(JsonUtils.escapeJson(this.getJmeno()));
-        sb.append("\",\"obrazek\":\"");
-        sb.append(JsonUtils.escapeJson(this.getObrazek()));
-        sb.append("\",\"id\":");
-        sb.append(id);
-        sb.append("}");
-        return sb.toString();
+        return "novaKarta:" + toJSON();
     }
     
     

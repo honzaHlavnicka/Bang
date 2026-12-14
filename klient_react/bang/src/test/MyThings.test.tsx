@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { DndContext, useDndContext } from "@dnd-kit/core";
 import MyThings from "../components/game/MyThings";
 import { GameContext, gameStateDefault, type GameStateType } from "../modules/GameContext";
@@ -12,24 +12,38 @@ function setViewport(width: number, height: number) {
     window.dispatchEvent(new Event("resize"));
 }
 
+type DroppableInfo = {
+    inPlay: { exists: boolean; disabled: boolean; hasNode: boolean };
+    profile: { exists: boolean; disabled: boolean; hasNode: boolean };
+};
+
 function DroppableInspector({
     onInspect,
 }: {
-    onInspect: (info: { exists: boolean; disabled: boolean; hasNode: boolean }) => void;
+    onInspect: (info: DroppableInfo) => void;
 }) {
     const { droppableContainers } = useDndContext();
-    const container = droppableContainers.get("InPlayCards");
+    const inPlay = droppableContainers.get("InPlayCards");
+    const profile = droppableContainers.get("InPlayCardsProfile");
     onInspect({
-        exists: Boolean(container),
-        disabled: Boolean(container?.disabled),
-        hasNode: Boolean(container?.node.current),
+        inPlay: {
+            exists: Boolean(inPlay),
+            disabled: Boolean(inPlay?.disabled),
+            hasNode: Boolean(inPlay?.node.current),
+        },
+        profile: {
+            exists: Boolean(profile),
+            disabled: Boolean(profile?.disabled),
+            hasNode: Boolean(profile?.node.current),
+        },
     });
     return null;
 }
 
 function renderMyThings(
     overrides: Partial<GameStateType> = {},
-    onInspect: (info: { exists: boolean; disabled: boolean; hasNode: boolean }) => void = () => {}
+    onInspect: (info: DroppableInfo) => void = () => {},
+    openDialog = vi.fn()
 ) {
     const gameState: GameStateType = {
         ...gameStateDefault,
@@ -41,50 +55,53 @@ function renderMyThings(
         role: "SERIF",
         character: "BART_CASSIDY",
         health: 4,
-        handCards: [{ id: 10, image: "bang", name: "Bang!", isPlayable: true, isPutInPlayable: true }],
+        handCards: [{ id: 10, image: "catBalou", name: "Cat Balou", isPlayable: true, isPutInPlayable: false }],
         inPlayCards: [],
         ...overrides,
     };
 
     const noop = vi.fn();
 
-    return render(
-        <GameContext.Provider
-            value={{
-                gameState,
-                isConnected: true,
-                connectToGame: noop,
-                changePlayerName: noop,
-                startGame: noop,
-                endTurn: noop,
-                chooseCharacter: noop,
-                createGame: noop,
-                drawCard: noop,
-                playCard: noop,
-                returnToGame: noop,
-                fireCard: noop,
-                putCardInPlay: noop,
-                putCardInPlayOnPlayer: noop,
-                clickUIButton: noop,
-                startNewGameAndDeleteThisOne: noop,
-                kickPlayer: noop,
-                setGameConfigValue: noop,
-                addBot: noop,
-            }}
-        >
-            <DialogContext.Provider value={{ dialog: null, openDialog: noop, closeDialog: noop }}>
-                <ZoomProvider>
-                    <DndContext>
-                        <MyThings />
-                        <DroppableInspector onInspect={onInspect} />
-                    </DndContext>
-                </ZoomProvider>
-            </DialogContext.Provider>
-        </GameContext.Provider>
-    );
+    return {
+        openDialog,
+        ...render(
+            <GameContext.Provider
+                value={{
+                    gameState,
+                    isConnected: true,
+                    connectToGame: noop,
+                    changePlayerName: noop,
+                    startGame: noop,
+                    endTurn: noop,
+                    chooseCharacter: noop,
+                    createGame: noop,
+                    drawCard: noop,
+                    playCard: noop,
+                    returnToGame: noop,
+                    fireCard: noop,
+                    putCardInPlay: noop,
+                    putCardInPlayOnPlayer: noop,
+                    clickUIButton: noop,
+                    startNewGameAndDeleteThisOne: noop,
+                    kickPlayer: noop,
+                    setGameConfigValue: noop,
+                    addBot: noop,
+                }}
+            >
+                <DialogContext.Provider value={{ dialog: null, openDialog, closeDialog: noop }}>
+                    <ZoomProvider>
+                        <DndContext>
+                            <MyThings />
+                            <DroppableInspector onInspect={onInspect} />
+                        </DndContext>
+                    </ZoomProvider>
+                </DialogContext.Provider>
+            </GameContext.Provider>
+        ),
+    };
 }
 
-describe("MyThings InPlayCards dropzone", () => {
+describe("MyThings InPlayCards dropzone a chování PC vs mobil", () => {
     beforeEach(() => {
         Object.defineProperty(window, "matchMedia", {
             writable: true,
@@ -102,33 +119,46 @@ describe("MyThings InPlayCards dropzone", () => {
         });
     });
 
-    it("na desktopu registruje aktivní dropzónu InPlayCards s připojeným DOM elementem", async () => {
+    it("na desktopu registruje aktivní dropzóny InPlayCards i InPlayCardsProfile a neotevírá klikací menu", async () => {
         setViewport(1280, 900);
-        let latest = { exists: false, disabled: true, hasNode: false };
+        let latest: DroppableInfo = {
+            inPlay: { exists: false, disabled: true, hasNode: false },
+            profile: { exists: false, disabled: true, hasNode: false },
+        };
 
-        renderMyThings({}, (info) => {
+        const { openDialog } = renderMyThings({}, (info) => {
             latest = info;
         });
 
         await waitFor(() => {
-            expect(latest.exists).toBe(true);
-            expect(latest.disabled).toBe(false);
-            expect(latest.hasNode).toBe(true);
+            expect(latest.inPlay).toEqual({ exists: true, disabled: false, hasNode: true });
+            expect(latest.profile).toEqual({ exists: true, disabled: false, hasNode: true });
         });
+
+        fireEvent.click(screen.getByAltText("catBalou"));
+        expect(openDialog).not.toHaveBeenCalled();
     });
 
-    it("na mobilu registruje aktivní dropzónu InPlayCards s připojeným DOM elementem", async () => {
+    it("na mobilu registruje aktivní dropzónu InPlayCards a po klepnutí na Cat Balou nabídne i odehrání", async () => {
         setViewport(390, 844);
-        let latest = { exists: false, disabled: true, hasNode: false };
+        let latest: DroppableInfo = {
+            inPlay: { exists: false, disabled: true, hasNode: false },
+            profile: { exists: false, disabled: true, hasNode: false },
+        };
 
-        renderMyThings({}, (info) => {
+        const { openDialog } = renderMyThings({}, (info) => {
             latest = info;
         });
 
         await waitFor(() => {
-            expect(latest.exists).toBe(true);
-            expect(latest.disabled).toBe(false);
-            expect(latest.hasNode).toBe(true);
+            expect(latest.inPlay).toEqual({ exists: true, disabled: false, hasNode: true });
+            expect(latest.profile.exists).toBe(false);
         });
+
+        fireEvent.click(screen.getByAltText("catBalou"));
+        expect(openDialog).toHaveBeenCalledTimes(1);
+        const dialogArg = openDialog.mock.calls[0][0];
+        expect(dialogArg.data.actions.map((a: { id: number }) => a.id)).toContain(0);
+        expect(dialogArg.data.actions.map((a: { id: number }) => a.id)).toContain(1);
     });
 });

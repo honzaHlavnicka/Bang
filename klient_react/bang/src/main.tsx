@@ -14,6 +14,7 @@ import ZoomDialog from './components/zoomDialog.tsx'
 import posthog from 'posthog-js'
 import { PostHogProvider } from '@posthog/react'
 import config from './config';
+import ErrorToastHaptics from './components/ErrorToastHaptics.tsx';
 
 import '../i18n.ts';
 import LocalhostAlert from './components/LocalhostAlert.tsx'
@@ -95,6 +96,7 @@ createRoot(document.getElementById('root')!).render(
           <ZoomProvider >
             <ZoomDialog />
             <Dialog />
+            <ErrorToastHaptics />
             <Toaster position={'top-right'} containerStyle={{fontSize:"1.4em"}} toastOptions={{className:"toastsForCSS"}}/>
             <App />
           </ZoomProvider>
