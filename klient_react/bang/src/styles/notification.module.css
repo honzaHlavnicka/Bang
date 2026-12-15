@@ -13,14 +13,14 @@
     width: fit-content;
     max-width: 80vw;
     box-shadow: 0 0 10px grey;
-    animation:prijeti 1.2s linear;
-     
+    animation: prijeti 1.2s linear forwards;
+    pointer-events: none;
+    user-select: none;
 }
 @keyframes prijeti {
     0% {     transform: translate(-50%, -50%)scale(.2); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.6, 0.1, 1);}
     7% {     transform: translate(-50%, -50%)scale(1); opacity: 1; }
-    100% {     transform: translate(-50%, -50%)scale(5); opacity: 0;}
-
+    100% {   transform: translate(-50%, -50%)scale(5); opacity: 0; visibility: hidden;}
 }
 @keyframes treseni {
     0% {     transform: translate(-50%, -50%)rotate(0deg); }
