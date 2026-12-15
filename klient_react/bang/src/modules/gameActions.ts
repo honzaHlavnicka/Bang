@@ -734,21 +734,29 @@ export function handleGameMessage(
                     nextState.handCards = (nextState.handCards ?? []).filter((c) => c.id !== card.id);
                 }
 
-                // Přidání karty na stůl před hráče, který je cíl (predKoho)
+                // Přidání karty na stůl před hráče, který je cíl (predKoho), a odstranění případné duplicity u ostatních
                 nextState.players = (nextState.players ?? []).map((p) => {
+                    const existing = p.inPlayCards ?? [];
                     if (p.id === predKoho) {
-                        const existing = p.inPlayCards ?? [];
                         if (!existing.some(c => c.id === card.id)) {
                             return { ...p, inPlayCards: [...existing, card] };
                         }
+                        return p;
+                    }
+                    if (existing.some(c => c.id === card.id)) {
+                        return { ...p, inPlayCards: existing.filter(c => c.id !== card.id) };
                     }
                     return p;
                 });
 
-                if (statePlayerId !== null && predKoho === statePlayerId) {
+                if (statePlayerId !== null) {
                     const existing = nextState.inPlayCards ?? [];
-                    if (!existing.some(c => c.id === card.id)) {
-                        nextState.inPlayCards = [...existing, card];
+                    if (predKoho === statePlayerId) {
+                        if (!existing.some(c => c.id === card.id)) {
+                            nextState.inPlayCards = [...existing, card];
+                        }
+                    } else if (existing.some(c => c.id === card.id)) {
+                        nextState.inPlayCards = existing.filter(c => c.id !== card.id);
                     }
                 }
 

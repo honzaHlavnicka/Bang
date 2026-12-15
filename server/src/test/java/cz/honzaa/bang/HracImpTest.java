@@ -248,6 +248,19 @@ public class HracImpTest {
     }
 
     @Test
+    public void testPridejVylozenouKartuPosilaSpravnePoradiParametru() {
+        HracImp puvodniHrac = new HracImp(mockHra);
+        HracImp dalsiHrac = new HracImp(mockHra);
+        Efekt efekt = mock(Efekt.class);
+        TestKarta dynamit = new TestKarta("Dynamit", efekt);
+
+        dalsiHrac.pridejVylozenouKartu(dynamit, puvodniHrac);
+
+        verify(mockKomunikator).posliVylozeniKarty(puvodniHrac, dalsiHrac, dynamit);
+        assertTrue(dalsiHrac.getVylozeneKarty().contains(dynamit));
+    }
+
+    @Test
     public void testToJSONFormat() {
         hrac.setJmeno("Sheriff \"Bob\"");
         hrac.setMaximumZivotu(5);

@@ -637,7 +637,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
     @Override
     @PovolenePluginu
     public void pridejVylozenouKartu(VylozitelnaKarta karta, Hrac kym){
-        hra.getKomunikator().posliVylozeniKarty(this, kym, (Karta) karta);
+        hra.getKomunikator().posliVylozeniKarty(kym != null ? kym : this, this, (Karta) karta);
         pridejEfekt(karta.getEfekt());
         vylozeneKarty.add((Karta) karta);
     }

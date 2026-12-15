@@ -90,8 +90,7 @@ public class Dynamit extends Karta implements VylozitelnaKarta, Efekt{
                         List<Hrac> hraci = hra.getHrajiciHraci();
                         int dalsiIndex = (hraci.indexOf(hrac) + 1) % hraci.size();
                         Hrac dalsiHrac = hraci.get(dalsiIndex);
-                        hra.getKomunikator().posliSpaleniVylozenéKarty(toto, hrac);
-                        dalsiHrac.pridejVylozenouKartu(totoVylozitlne, hrac);   
+                        dalsiHrac.pridejVylozenouKartu(totoVylozitlne, hrac);
                     }
                 }
             }

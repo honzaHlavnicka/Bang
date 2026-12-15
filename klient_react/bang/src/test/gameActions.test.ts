@@ -416,6 +416,24 @@ describe('gameActions - handleGameMessage', () => {
     expect(p1?.inPlayCards?.[0].id).toBe(20);
   });
 
+  it('při přesunu dynamitu zprávou vylozeni odstraní případnou duplicitu u předchozího hráče', () => {
+    const dynamit = { id: 33, name: 'dynamit', image: 'dynamit', isPlayable: false, isPutInPlayable: true };
+    state.playerId = 1;
+    state.inPlayCards = [dynamit];
+    state.players = [
+      { id: 1, name: 'Já', role: '', health: 4, inPlayCards: [dynamit], cardsInHand: 2, character: '', isCurrentTurn: true },
+      { id: 2, name: 'Protihráč', role: '', health: 4, inPlayCards: [], cardsInHand: 2, character: '', isCurrentTurn: false }
+    ];
+    stateRef.current = state;
+
+    dispatch('vylozeni:1,2,{"id":33,"jmeno":"dynamit","obrazek":"dynamit","vylozitelna":true,"hratelna":false}');
+
+    expect(state.inPlayCards).toHaveLength(0);
+    expect(state.players?.find(p => p.id === 1)?.inPlayCards).toHaveLength(0);
+    expect(state.players?.find(p => p.id === 2)?.inPlayCards).toHaveLength(1);
+    expect(state.players?.find(p => p.id === 2)?.inPlayCards?.[0].id).toBe(33);
+  });
+
   it('zpracuje zprávu spalenaVylozena a odebere kartu z inPlayCards i players pro vlastního hráče', () => {
     state.playerId = 1;
     state.inPlayCards = [{ id: 20, name: 'vezeni', image: 'vezeni', isPlayable: false, isPutInPlayable: true }];
