@@ -19,9 +19,12 @@ export default function ZoomDialog() {
     }, [isOpen, zoomedCard, posthog]);
 
     const handleToggleInDialog = () => {
-        const nextMode = !isZoomMode;
-        posthog?.capture('magnifier_toggled', { enabled: nextMode, location: 'zoom_dialog' });
-        toggleZoomMode();
+        if (isZoomMode) {
+            posthog?.capture('magnifier_toggled', { enabled: false, location: 'zoom_dialog' });
+            toggleZoomMode();
+        } else {
+            setZoomedCard(null);
+        }
     };
 
     return createPortal(
@@ -34,7 +37,7 @@ export default function ZoomDialog() {
                 <DarkModeSwitch style={{position:"fixed",top:10,left:10,zIndex:1005,fontSize:"2em"}}/>
 
                 <div className={css.header}>
-                    {t("Přiblížená karta (kliknutím mimo kartu zavřít, kliknutím na kartu vypnou lupu)")}   
+                    {t("Přiblížená karta (kliknutím mimo kartu zavřít, kliknutím na kartu vypnout lupu)")}
                 </div>
                 {zoomedCard && (
                     <img

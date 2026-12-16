@@ -20,7 +20,7 @@ export default function AfterGamePage(){
     const language = i18n.language;
 
     return (
-        <div style={{overflowY:"auto",maxHeight: "100dvh"}}>
+        <div style={{ overflowY: "auto", maxHeight: "100dvh", touchAction: "pan-y", WebkitOverflowScrolling: "touch" }}>
                 <div className={css.container}>
                     <Card image="/img/karty/zezadu.png"  />
 

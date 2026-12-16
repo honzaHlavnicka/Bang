@@ -104,7 +104,9 @@ export default function PlayerMobile({ player }: { player: Player }) {
                     maxWidth: '90%',
                     width: '320px',
                     overflow: "auto",
-                    maxHeight:"99dvh",
+                    maxHeight:"90dvh",
+                    touchAction: "pan-y",
+                    WebkitOverflowScrolling: "touch",
                     margin: "10px"
 
                     

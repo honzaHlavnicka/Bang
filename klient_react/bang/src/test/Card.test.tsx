@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import Card from '../components/Card';
 import { ZoomProvider, useZoom } from '../modules/ZoomContext';
 
@@ -86,5 +86,46 @@ describe('Card Component', () => {
     const img = screen.getByAltText('dostavnik');
     expect(img).toBeInTheDocument();
     expect(img).toHaveAttribute('title', 'dostavnik');
+  });
+
+  it('při podržení prstu (long-press) přiblíží kartu bez zapnutí lupy a potlačí následný onClick', () => {
+    vi.useFakeTimers();
+    const handleClick = vi.fn();
+    render(<TestCardWrapper onClick={handleClick} />);
+
+    const img = screen.getByAltText('Bang!');
+    const cardDiv = img.parentElement!;
+
+    fireEvent.touchStart(cardDiv, { touches: [{ clientX: 100, clientY: 100 }] });
+    act(() => {
+      vi.advanceTimersByTime(460);
+    });
+    fireEvent.touchEnd(cardDiv);
+    fireEvent.click(img);
+
+    expect(screen.getByTestId('zoomed-val')).toHaveTextContent('/img/karty/bang.png');
+    expect(handleClick).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
+  });
+
+  it('pohyb prstu během dotyku zruší long-press (neblokuje scroll ani drag)', () => {
+    vi.useFakeTimers();
+    const handleClick = vi.fn();
+    render(<TestCardWrapper onClick={handleClick} />);
+
+    const img = screen.getByAltText('Bang!');
+    const cardDiv = img.parentElement!;
+
+    fireEvent.touchStart(cardDiv, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchMove(cardDiv, { touches: [{ clientX: 120, clientY: 100 }] });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.touchEnd(cardDiv);
+
+    expect(screen.getByTestId('zoomed-val')).toHaveTextContent('none');
+
+    vi.useRealTimers();
   });
 });

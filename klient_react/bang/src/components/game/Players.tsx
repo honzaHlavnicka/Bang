@@ -1,5 +1,5 @@
 import Player from "./Player";
-import { useRef, useEffect, useMemo } from "react";
+import { useRef, useMemo } from "react";
 import css from "../../styles/scrolable.module.css"
 import { useGame } from "../../modules/GameContext";
 import { useIsMobile } from "../../modules/useWindowDimentions";
@@ -20,12 +20,6 @@ export default function Players() {
             e.preventDefault();
         }
     }
-
-    useEffect(() => {
-        if (containerRef.current) {
-            containerRef.current.scrollLeft = 500;
-        }
-    }, []);
 
     const ostatniHraci = useMemo(() => {
         if (!gameState.players || gameState.playerId == null) {

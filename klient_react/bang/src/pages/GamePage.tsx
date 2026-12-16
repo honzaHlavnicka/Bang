@@ -151,7 +151,7 @@ export default function GamePage() {
             onDragEnd={onDragEnd}
             onDragCancel={onDragCancel}
         >
-            <div style={{ display: "flex", flexDirection: "column", height: "100dvh", flex: 1, minWidth: 0, width: "100%" }}>
+            <div style={{ display: "flex", flexDirection: "column", height: "100dvh", flex: 1, minWidth: 0, width: "100%", paddingBottom: "env(safe-area-inset-bottom, 0px)", boxSizing: "border-box" }}>
                 <GlobalNotifications />
                 <Players />
                 <CentralPanel />

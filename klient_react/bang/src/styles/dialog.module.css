@@ -15,11 +15,17 @@
     background-color: #fff;
     color: black;
     padding: 1.5rem;
-    padding-top:4px;
+    padding-top: 4px;
     border-radius: 12px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     max-width: 90%;
-    min-width:  min(400px,80svw);
+    max-height: 90dvh;
+    min-width: min(400px, 80svw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
     position: relative;
     z-index: 1001;
 }
