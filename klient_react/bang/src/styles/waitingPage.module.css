@@ -47,22 +47,56 @@
 
 
 
+.gameCodeRow {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    vertical-align: middle;
+}
+
 .gameCode {
     text-decoration: none;
     font-weight: bold;
     color: #555;
-    margin-top: 10px;
     font-size: 22px;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     padding: 6px 12px;
     border: 2px solid #555;
     border-radius: 8px;
     background-color: #f0f0f0;
-    margin-bottom: 5px;
 }
 
-:global(.darkMode) .gameCode{
+.gameCodeCopyBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border: 2px solid #555;
+    border-radius: 8px;
+    background-color: #f0f0f0;
+    color: #555;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.gameCodeCopyBtn:hover {
+    background-color: #e2e2e2;
+}
+
+.gameCodeCopyBtn:active {
+    transform: scale(0.95);
+}
+
+:global(.darkMode) .gameCode,
+:global(.darkMode) .gameCodeCopyBtn {
     color: #ddd;
     border-color: #ddd;
     background-color: #333;
+}
+
+:global(.darkMode) .gameCodeCopyBtn:hover {
+    background-color: #444;
 }

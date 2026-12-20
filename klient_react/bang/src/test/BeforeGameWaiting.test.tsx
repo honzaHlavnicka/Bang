@@ -7,6 +7,10 @@ vi.mock('@posthog/react', () => ({
   usePostHog: () => ({ capture: vi.fn() }),
 }));
 
+vi.mock('../modules/DialogContext', () => ({
+  useDialog: () => ({ dialog: null, openDialog: vi.fn(), closeDialog: vi.fn() }),
+}));
+
 describe('BeforeGameWaiting Component', () => {
   it('vykreslí čekací místnost a kód hry', () => {
     vi.spyOn(GameContextModule, 'useGame').mockReturnValue({

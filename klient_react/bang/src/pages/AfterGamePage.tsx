@@ -31,13 +31,46 @@ export default function AfterGamePage(){
                             {gameState.winningPlaces?.map((place, index) => 
                                 place ? (
                                     <li key={index}>
-                                        {place.map((playerId) => (
-                                            <span key={playerId}>{gameState.players?.find(player => player.id === playerId)?.name}, </span>
-                                        ))} {t("na {{index}}. místě", { index: index + 1 })}
+                                        {place
+                                            .map((playerId) => gameState.players?.find(player => player.id === playerId)?.name)
+                                            .filter(Boolean)
+                                            .join(", ")}{" "}
+                                        {t("na {{index}}. místě", { index: index + 1 })}
                                     </li>
                                 ) : null
                             )}
                         </ol>
+                        {!gameState.isAdmin && (
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "10px",
+                                    padding: "10px 14px",
+                                    margin: "12px 0",
+                                    borderRadius: "10px",
+                                    backgroundColor: "rgba(234, 179, 8, 0.16)",
+                                    border: "1px solid rgba(234, 179, 8, 0.55)",
+                                    fontSize: "0.85rem",
+                                    lineHeight: 1.4,
+                                    textAlign: "left",
+                                }}
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    style={{
+                                        width: "10px",
+                                        height: "10px",
+                                        borderRadius: "50%",
+                                        backgroundColor: "#eab308",
+                                        flexShrink: 0,
+                                        boxShadow: "0 0 8px rgba(234, 179, 8, 0.85)",
+                                    }}
+                                />
+                                <span>{t("after_game.waiting_for_rematch")}</span>
+                            </div>
+                        )}
                         {import.meta.env.VITE_POSTHOG_RATING_SURVEY_SHOW !== 'false' && (
                             <GameRating />
                         )}

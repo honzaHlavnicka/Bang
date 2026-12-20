@@ -190,6 +190,37 @@ export default function LoginPage() {
                         <span>{t("VYTVOŘIT_HRU_DLOUHÉ")}</span><span>{t("VYTVOŘIT_HRU_KRÁTKÉ")}</span>
                     </button>   
                     </div>
+                    <div style={{ marginTop: "12px", display: "flex", justifyContent: "center" }}>
+                        <button
+                            type="button"
+                            className={globalCSS.button}
+                            style={{
+                                width: "100%",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "8px",
+                                fontWeight: 700,
+                                fontSize: "15px",
+                                padding: "12px 20px",
+                                background: "linear-gradient(135deg, #b45309, #92400e)",
+                                boxShadow: "0 4px 12px rgba(146, 64, 14, 0.35)",
+                            }}
+                            onClick={() => {
+                                const trimmed = jmeno.trim();
+                                const playerName = trimmed.length >= 3 && trimmed.length <= 15 ? trimmed : t("Hráč");
+                                const fallbackGameId = gameState.gameTypesAvailable?.[0]?.id ?? 0;
+                                const targetGameId = idTypuHry >= 0 ? idTypuHry : fallbackGameId;
+                                sessionStorage.setItem("autoStartWithBots", "true");
+                                localStorage.setItem("savedName", playerName);
+                                posthog?.capture('try_against_bots_clicked', { game_type_id: targetGameId, player_name: playerName });
+                                createGame(targetGameId, playerName);
+                            }}
+                        >
+                            <span aria-hidden="true">🤖</span>
+                            <span>{t("Vyzkoušet proti botům")}</span>
+                        </button>
+                    </div>
                     </div>
                     {worldQuizVisible && import.meta.env.VITE_WORLDQUIZ_AD_ACTIVE !== 'false' ?
                     <div className={css.box} >

@@ -35,6 +35,26 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
         if (isMock) {
             console.log("Mock Mode is ACTIVE! No server connection will be made.");
+            const mockMode = new URLSearchParams(window.location.search).get("mock");
+            if (mockMode === "aftergame-guest") {
+                setGameState({
+                    ...gameStateDefault,
+                    startedConection: true,
+                    inGame: true,
+                    gameStarted: true,
+                    gameEnded: true,
+                    isAdmin: false,
+                    playerId: 2,
+                    gameCode: "123456",
+                    players: [
+                        { id: 1, name: "Honza", role: "šerif", health: 4, cardsInHand: 2, character: "BART_CASSIDY", isCurrentTurn: false, inPlayCards: [], isAdmin: true, isOnline: true },
+                        { id: 2, name: "Karel", role: "pomocník", health: 3, cardsInHand: 1, character: "CALAMITY_JANET", isCurrentTurn: false, inPlayCards: [], isAdmin: false, isOnline: true },
+                        { id: 3, name: "Alena", role: "bandita", health: 0, cardsInHand: 0, character: "EL_GRINGO", isCurrentTurn: false, inPlayCards: [], isAdmin: false, isOnline: true },
+                    ],
+                    winningPlaces: [[1, 2], [3]],
+                });
+                return;
+            }
             setGameState({
                 ...gameStateDefault,
                 startedConection: true,

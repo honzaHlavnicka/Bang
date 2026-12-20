@@ -1,4 +1,10 @@
 {
+    "Vyzkoušet proti botům": "Try against bots",
+    "Hráč": "Player",
+    "Odkaz zkopírován!": "Link copied!",
+    "Nepodařilo se zkopírovat odkaz.": "Failed to copy link.",
+    "Zkopírovat odkaz na hru": "Copy game link",
+    "after_game.waiting_for_rematch": "The host can start a rematch at any time — stay on this page if you want to play again.",
 
     "seo": {
         "title": "Bang! - online card games for multiple players",
@@ -28,6 +34,7 @@
     "Zrušit": "Cancel",
     "zrušit": "Cancel",
     "dialog": {
+        "JSX": "Info",
         "vyber_karty_one": "Select {{count}} more card.",
         "vyber_karty_other": "Select {{count}} more cards.",
         "zavrit": "Close",

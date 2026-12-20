@@ -1,4 +1,10 @@
 {
+    "Vyzkoušet proti botům": "Vyzkoušet proti botům",
+    "Hráč": "Hráč",
+    "Odkaz zkopírován!": "Odkaz zkopírován!",
+    "Nepodařilo se zkopírovat odkaz.": "Nepodařilo se zkopírovat odkaz.",
+    "Zkopírovat odkaz na hru": "Zkopírovat odkaz na hru",
+    "after_game.waiting_for_rematch": "Správce hry může kdykoliv zahájit odvetu — zůstaň na této stránce, pokud chceš hrát znovu.",
 
     "seo": {
         "title": "Bang! - online karetní hry pro více hráčů",
@@ -30,6 +36,7 @@
     "Zrušit": "Zrušit",
     "zrušit": "Zrušit",
     "dialog": {
+        "JSX": "Informace",
         "vyber_karty_one": "Vyber ještě {{count}} kartu.",
         "vyber_karty_few": "Vyber ještě {{count}} karty.",
         "vyber_karty_other": "Vyber ještě {{count}} karet.",

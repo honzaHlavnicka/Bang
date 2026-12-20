@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { CardType } from "./GameContext";
 
 type dialogBase = {
@@ -75,7 +75,14 @@ type luckyWheelDialog = {
     callback?:(selectedOption:number)=>void;
 }
 
-export type DialogState = (dialogBase & selectCardDialog) | (dialogBase & selectPlayerDialog) | (dialogBase & confirmActionDialog) | (dialogBase & infoDialog) | (dialogBase & confirmDialog) | (dialogBase & textDialog) | (dialogBase & luckyWheelDialog) | null;
+type jsxDialog = {
+    type: "JSX";
+    data: {
+        content: ReactNode;
+    };
+};
+
+export type DialogState = (dialogBase & selectCardDialog) | (dialogBase & selectPlayerDialog) | (dialogBase & confirmActionDialog) | (dialogBase & infoDialog) | (dialogBase & confirmDialog) | (dialogBase & textDialog) | (dialogBase & luckyWheelDialog) | (dialogBase & jsxDialog) | null;
 
 export type DialogContextType = {
     dialog: DialogState;

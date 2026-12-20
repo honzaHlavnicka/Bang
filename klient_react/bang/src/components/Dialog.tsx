@@ -256,6 +256,9 @@ export default function Dialog() {
                 }} />
             );
             break;
+        case "JSX":
+            content = dialog.data.content;
+            break;
         default:
             break;
     }
