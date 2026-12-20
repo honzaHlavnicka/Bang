@@ -257,6 +257,18 @@ export async function joinGameViaUI(
 }
 
 /**
+ * Zajistí, aby sekce nastavení pravidel (GameConfigSettings) byla rozbalená,
+ * bez ohledu na výchozí hodnotu isCollapsed.
+ */
+export async function ensureGameConfigExpanded(page: Page): Promise<void> {
+  const toggle = page.getByTestId('config-collapse-toggle');
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+}
+
+/**
  * Reálný drag-and-drop karty myší (kompatibilní s @dnd-kit MouseSensor distance: 6).
  */
 export async function dragCardTo(

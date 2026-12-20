@@ -4,6 +4,7 @@ import {
   assertBrowserMatchesServer,
   createGameViaUI,
   dragCardTo,
+  ensureGameConfigExpanded,
   findServerPlayer,
   joinGameViaUI,
   openAppInCzech,
@@ -40,6 +41,7 @@ test.describe.serial('Full-Stack Multiplayer E2E (Browser + Java Server)', () =>
 
       // 2. Host založí hru Bang! a upraví pravidla
       const gameCode = await createGameViaUI(hostPage, /^Bang!$/, 'AdminLobby');
+      await ensureGameConfigExpanded(hostPage);
       const pivoToggleHost = hostPage.getByTestId('config-input-pivoProDva');
       const pivoLabelHost = hostPage.locator('label', { has: pivoToggleHost });
       await expect(pivoLabelHost).toBeVisible();
@@ -51,6 +53,7 @@ test.describe.serial('Full-Stack Multiplayer E2E (Browser + Java Server)', () =>
       await joinGameViaUI(guestPage, gameCode, 'HostLobby');
       await expect(guestPage.getByText(/čekání na další hráče/i)).toBeVisible();
 
+      await ensureGameConfigExpanded(guestPage);
       const pivoToggleGuest = guestPage.getByTestId('config-input-pivoProDva');
       await expect(pivoToggleGuest).toBeChecked();
       await expect(pivoToggleGuest).toBeDisabled();
@@ -89,6 +92,7 @@ test.describe.serial('Full-Stack Multiplayer E2E (Browser + Java Server)', () =>
 
       // Host založí Prší JS a zkrátí počet počátečních karet na 3 pro rychlou plnou partii
       const gameCode = await createGameViaUI(hostPage, /^Prší JS$/i, 'PrsiHost');
+      await ensureGameConfigExpanded(hostPage);
       const cardsSlider = hostPage.getByTestId('config-input-POCET_KARET');
       await expect(cardsSlider).toBeVisible();
       await cardsSlider.fill('3');
@@ -268,6 +272,7 @@ test.describe.serial('Full-Stack Multiplayer E2E (Browser + Java Server)', () =>
 
       // 1. Vytvoření hry Bang! + konfigurace BEZ_LIMITU (pro deterministické ukončení tahu)
       const gameCode = await createGameViaUI(hostPage, /^Bang!$/, 'SerifHost');
+      await ensureGameConfigExpanded(hostPage);
       await hostPage.getByTestId('config-input-limitKaret').selectOption('BEZ_LIMITU');
 
       await joinGameViaUI(guestPage, gameCode, 'BanditaGuest');

@@ -8,7 +8,7 @@ import css from "../styles/gameConfigSettings.module.css";
 export default function GameConfigSettings() {
     const { gameState, setGameConfigValue } = useGame();
     const { t } = useTranslation();
-    const [isCollapsed, setIsCollapsed] = useState(false);
+    const [isCollapsed, setIsCollapsed] = useState(true);
 
     const schema = gameState.gameConfigSchema;
     if (!schema || !schema.sekce || schema.sekce.length === 0) {

@@ -45,6 +45,13 @@ const testSchema: GameConfigSchema = {
   ],
 };
 
+function ensureConfigExpanded() {
+  const collapseToggle = screen.getByTestId('config-collapse-toggle');
+  if (collapseToggle.getAttribute('aria-expanded') !== 'true') {
+    fireEvent.click(collapseToggle);
+  }
+}
+
 describe('GameConfigSettings Component', () => {
   it('nevykreslí nic, pokud schéma není k dispozici', () => {
     vi.spyOn(GameContextModule, 'useGame').mockReturnValue({
@@ -81,6 +88,9 @@ describe('GameConfigSettings Component', () => {
     expect(screen.getByText('Nastavení pravidel')).toBeInTheDocument();
     expect(screen.queryByText(/⚙️/)).not.toBeInTheDocument();
     expect(screen.getByTestId('config-admin-badge')).toHaveTextContent('Správce hry');
+
+    ensureConfigExpanded();
+
     expect(screen.queryByTestId('config-readonly-notice')).not.toBeInTheDocument();
 
     // Přepínač (ToggleSwitch)
@@ -136,6 +146,9 @@ describe('GameConfigSettings Component', () => {
     render(<GameConfigSettings />);
 
     expect(screen.getByTestId('config-admin-badge')).toHaveTextContent('Pouze pro čtení');
+
+    ensureConfigExpanded();
+
     expect(screen.getByTestId('config-readonly-notice')).toHaveTextContent('Pravidla může měnit pouze správce hry.');
 
     const checkbox = screen.getByTestId('config-input-pivoProDva') as HTMLInputElement;
@@ -169,21 +182,28 @@ describe('GameConfigSettings Component', () => {
 
     render(<GameConfigSettings />);
 
-    // Na začátku jsou sekce zobrazeny
-    expect(screen.getByTestId('config-body-content')).toBeInTheDocument();
-    expect(screen.getByText('Pravidla hry')).toBeInTheDocument();
-
     const collapseToggle = screen.getByTestId('config-collapse-toggle');
+    const assertExpandedState = (expanded: boolean) => {
+      expect(collapseToggle).toHaveAttribute('aria-expanded', String(expanded));
+      if (expanded) {
+        expect(screen.getByTestId('config-body-content')).toBeInTheDocument();
+        expect(screen.getByText('Pravidla hry')).toBeInTheDocument();
+      } else {
+        expect(screen.queryByTestId('config-body-content')).not.toBeInTheDocument();
+        expect(screen.queryByText('Pravidla hry')).not.toBeInTheDocument();
+      }
+    };
 
-    // Kliknutím sbalíme
-    fireEvent.click(collapseToggle);
-    expect(screen.queryByTestId('config-body-content')).not.toBeInTheDocument();
-    expect(screen.queryByText('Pravidla hry')).not.toBeInTheDocument();
+    const initiallyExpanded = collapseToggle.getAttribute('aria-expanded') === 'true';
+    assertExpandedState(initiallyExpanded);
 
-    // Kliknutím znovu rozbalíme
+    // První kliknutí přepne stav (sbalí nebo rozbalí)
     fireEvent.click(collapseToggle);
-    expect(screen.getByTestId('config-body-content')).toBeInTheDocument();
-    expect(screen.getByText('Pravidla hry')).toBeInTheDocument();
+    assertExpandedState(!initiallyExpanded);
+
+    // Druhé kliknutí vrátí původní stav
+    fireEvent.click(collapseToggle);
+    assertExpandedState(initiallyExpanded);
   });
 
   it('správně zobrazí výchozí hodnoty se serverovými klíči vychozi/hodnota a přeloží $ klíče', () => {
@@ -228,6 +248,7 @@ describe('GameConfigSettings Component', () => {
     } as unknown as ReturnType<typeof GameContextModule.useGame>);
 
     render(<GameConfigSettings />);
+    ensureConfigExpanded();
 
     const toggle = screen.getByTestId('config-input-CERVENA_ZA_CTYRY') as HTMLInputElement;
     expect(toggle).toBeInTheDocument();
@@ -279,6 +300,7 @@ describe('GameConfigSettings Component', () => {
     } as unknown as ReturnType<typeof GameContextModule.useGame>);
 
     render(<GameConfigSettings />);
+    ensureConfigExpanded();
 
     expect(screen.getByText('Vlastní pravidla Prší')).toBeInTheDocument();
     expect(screen.getByText('Červená sedma bere 4')).toBeInTheDocument();
@@ -319,6 +341,7 @@ describe('GameConfigSettings Component', () => {
     } as unknown as ReturnType<typeof GameContextModule.useGame>);
 
     render(<GameConfigSettings />);
+    ensureConfigExpanded();
 
     const zakladCheckbox = screen.getByTestId('config-input-balicky-ZAKLAD') as HTMLInputElement;
     const dodgeCheckbox = screen.getByTestId('config-input-balicky-DODGE') as HTMLInputElement;
