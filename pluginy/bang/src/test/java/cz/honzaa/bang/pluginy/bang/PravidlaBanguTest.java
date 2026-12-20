@@ -63,6 +63,38 @@ public class PravidlaBanguTest {
     }
 
     @Test
+    public void testRoleProOsmAViceHracu() {
+        List<Role> role8 = Role.poleRoliBangu(8);
+        assertEquals(8, role8.size());
+        assertEquals(1, role8.stream().filter(r -> r == Role.SERIF).count());
+        assertEquals(3, role8.stream().filter(r -> r == Role.BANDITA).count());
+        assertEquals(2, role8.stream().filter(r -> r == Role.POMOCNIK).count());
+        assertEquals(2, role8.stream().filter(r -> r == Role.ODPADLIK).count());
+
+        for (int pocet : new int[]{9, 10, 13, 20}) {
+            List<Role> role = Role.poleRoliBangu(pocet);
+            assertEquals(pocet, role.size());
+            assertEquals(1, role.stream().filter(r -> r == Role.SERIF).count(),
+                    "Pro " + pocet + " hráčů musí být přesně jeden šerif");
+        }
+    }
+
+    @Test
+    public void testPoSpusteniHryProViceNezSedmHracu() {
+        List<Hrac> hraci = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            hraci.add(mock(Hrac.class));
+        }
+        when(mockHra.getHraci()).thenReturn(hraci);
+
+        assertDoesNotThrow(() -> pravidla.poSpusteniHry());
+
+        for (Hrac hrac : hraci) {
+            verify(hrac).priraditRoliNaZacatkuHry(any(Role.class));
+        }
+    }
+
+    @Test
     public void testPoSpusteniHryDvaHraciZiskajiOdpadlika() {
         Hrac hrac1 = mock(Hrac.class);
         Hrac hrac2 = mock(Hrac.class);

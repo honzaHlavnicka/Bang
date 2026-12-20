@@ -15,7 +15,12 @@ import java.util.List;
  */
 public enum Role implements cz.honzaa.bang.sdk.Role {
     SERIF,BANDITA,ODPADLIK,POMOCNIK;
-    private static Role[] poradiZiskavaniRoli = new Role[]{Role.SERIF,Role.BANDITA,Role.ODPADLIK,Role.BANDITA,Role.POMOCNIK,Role.BANDITA,Role.POMOCNIK};
+    private static final Role[] poradiZiskavaniRoli = new Role[]{
+        Role.SERIF, Role.BANDITA, Role.ODPADLIK, Role.BANDITA, Role.POMOCNIK, Role.BANDITA, Role.POMOCNIK, Role.ODPADLIK
+    };
+    private static final Role[] dalsiRole = new Role[]{
+        Role.BANDITA, Role.POMOCNIK, Role.BANDITA, Role.POMOCNIK, Role.ODPADLIK
+    };
     
     /**
      * Vytvoří pole obsahující role pro určitý počet hráčů v bangu 
@@ -23,7 +28,7 @@ public enum Role implements cz.honzaa.bang.sdk.Role {
      * @return pole rolí.
      */
     public static List<Role> poleRoliBangu(int kolik){
-        List<Role> role = new ArrayList<>(kolik);
+        List<Role> role = new ArrayList<>(Math.max(0, kolik));
         if (kolik == 2) {
             role.add(Role.ODPADLIK);
             role.add(Role.ODPADLIK);
@@ -31,7 +36,11 @@ public enum Role implements cz.honzaa.bang.sdk.Role {
             return role;
         }
         for (int i = 0; i < kolik; i++) {
-            role.add(poradiZiskavaniRoli[i]);
+            if (i < poradiZiskavaniRoli.length) {
+                role.add(poradiZiskavaniRoli[i]);
+            } else {
+                role.add(dalsiRole[(i - poradiZiskavaniRoli.length) % dalsiRole.length]);
+            }
         }
         
         System.out.println(role.toString());
