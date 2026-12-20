@@ -283,5 +283,14 @@
     "Klasická česká karetní hra (Mock)": "Klasická česká karetní hra (Mock)",
     "Hrát na celé obrazovce": "Hrát na celé obrazovce",
     "Opravdu chcete vyhodit hráče {{name}}?": "Opravdu chcete vyhodit hráče {{name}}?",
-    "Vyhodit hráče": "Vyhodit hráče"
+    "Vyhodit hráče": "Vyhodit hráče",
+    "discord": {
+        "watermark_title": "Připojit se na Discord",
+        "waiting_prefix": "Chybí ti hráči?",
+        "waiting_link": "Najdi spoluhráče na Discordu",
+        "connecting_prefix": "Nefunguje server?",
+        "connecting_link": "Dej nám vědět na Discordu",
+        "after_game_prefix": "Chceš si najít spoluhráče nebo nahlásit chybu?",
+        "after_game_link": "Přidej se na Discord"
+    }
 }

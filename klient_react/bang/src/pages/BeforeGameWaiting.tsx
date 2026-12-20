@@ -8,6 +8,7 @@ import WaitingRoom from "./WaitingRoom";
 import css from "../styles/waitingPage.module.css";
 import { useTranslation } from "react-i18next";
 import QRConnectButton from "../components/QRConnectButton";
+import { DiscordInlineNotice } from "../components/DiscordLink";
 
 export default function BeforeGameWaiting() {
     const { gameState, addBot, startGame } = useGame();
@@ -103,6 +104,11 @@ export default function BeforeGameWaiting() {
             <QRConnectButton code={gameState.gameCode} />
             <GameConfigSettings />
             <PlayersWaitingGame />
+            <DiscordInlineNotice
+                location="waiting_room"
+                prefixText={t("discord.waiting_prefix")}
+                linkText={t("discord.waiting_link")}
+            />
         </WaitingRoom>
     );
 }

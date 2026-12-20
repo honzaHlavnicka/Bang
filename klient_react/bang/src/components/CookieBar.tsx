@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePostHog } from '@posthog/react';
 import config from '../config';
@@ -14,6 +14,17 @@ export default function CookieBar({ open, onClose, onOpen }: CookieBarProps) {
     const { t } = useTranslation();
     const posthog = usePostHog();
     const [showDetails, setShowDetails] = useState(false);
+
+    useEffect(() => {
+        if (open) {
+            document.body.dataset.cookieBannerOpen = "true";
+        } else {
+            delete document.body.dataset.cookieBannerOpen;
+        }
+        return () => {
+            delete document.body.dataset.cookieBannerOpen;
+        };
+    }, [open]);
 
     return (
         <>

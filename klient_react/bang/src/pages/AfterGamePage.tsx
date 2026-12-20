@@ -10,6 +10,7 @@ import i18n from "../../i18n";
 import { usePostHog } from "@posthog/react";
 import DonateModal from "../components/DonateModal";
 import GameRating from "../components/GameRating";
+import { DiscordInlineNotice } from "../components/DiscordLink";
 
 export default function AfterGamePage(){
     const {gameState, startNewGameAndDeleteThisOne} = useGame();
@@ -73,6 +74,11 @@ export default function AfterGamePage(){
                                 </button>
                             )}
                         </div>
+                        <DiscordInlineNotice
+                            location="after_game_page"
+                            prefixText={t("discord.after_game_prefix")}
+                            linkText={t("discord.after_game_link")}
+                        />
                     </div>
                     {import.meta.env.VITE_WORLDQUIZ_AD_ACTIVE !== 'false' && (
                     <div className={css.content}>

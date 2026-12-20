@@ -271,5 +271,14 @@
     "Klasická česká karetní hra (Mock)": "Classic Czech card game (Mock)",
     "Hrát na celé obrazovce": "Play Fullscreen",
     "Opravdu chcete vyhodit hráče {{name}}?": "Are you sure you want to kick player {{name}}?",
-    "Vyhodit hráče": "Kick player"
+    "Vyhodit hráče": "Kick player",
+    "discord": {
+        "watermark_title": "Join our Discord",
+        "waiting_prefix": "Need more players?",
+        "waiting_link": "Find players on Discord",
+        "connecting_prefix": "Server not responding?",
+        "connecting_link": "Let us know on Discord",
+        "after_game_prefix": "Looking for players or want to report a bug?",
+        "after_game_link": "Join our Discord"
+    }
 }

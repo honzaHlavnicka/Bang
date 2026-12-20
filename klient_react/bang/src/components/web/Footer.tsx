@@ -1,6 +1,7 @@
 import { t } from "i18next";
 import css from "../../styles/loginPage.module.css";
 import DonateModal from "../DonateModal";
+import { DISCORD_INVITE_URL } from "../DiscordLink";
 import { useState } from "react";
 
 
@@ -21,7 +22,7 @@ export default function Footer() {
                     <span className={css.separator}>•</span>
                     <a href="https://github.com/honzaHlavnicka/Bang" target="_blank" rel="noopener noreferrer">{t("GitHub")}</a>
                     <span className={css.separator}>•</span>
-                    <a href="https://discord.gg/WYmtDmMdJS" target="_blank" rel="noopener noreferrer">{t("Discord")}</a>
+                    <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">{t("Discord")}</a>
                     <span className={css.separator}>•</span>
                     <a href="https://honzaa.itch.io/card-games" target="_blank" rel="noopener noreferrer">{t("itch.io")}</a>
                     <span className={css.separator}>•</span>
