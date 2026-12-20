@@ -512,3 +512,41 @@
     text-align: justify;
 }
 
+.orDivider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 10px;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.orDivider::before,
+.orDivider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: var(--border);
+    opacity: 0.45;
+}
+
+.tryBotsButton {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--fg);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.tryBotsButton:hover {
+    background-color: color-mix(in srgb, var(--border) 14%, transparent);
+}
+
+.tryBotsButton:active {
+    background-color: color-mix(in srgb, var(--border) 22%, transparent);
+}

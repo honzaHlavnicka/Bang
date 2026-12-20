@@ -190,25 +190,29 @@ export default function LoginPage() {
                         <span>{t("VYTVOŘIT_HRU_DLOUHÉ")}</span><span>{t("VYTVOŘIT_HRU_KRÁTKÉ")}</span>
                     </button>   
                     </div>
-                    <div style={{ marginTop: "8px", display: "flex", justifyContent: "center" }}>
-                        <button
-                            type="button"
-                            className={globalCSS.button}
-                            style={{ width: "100%" }}
-                            onClick={() => {
-                                const trimmed = jmeno.trim();
-                                const playerName = trimmed.length >= 3 && trimmed.length <= 15 ? trimmed : t("Hráč");
-                                const fallbackGameId = gameState.gameTypesAvailable?.[0]?.id ?? 0;
-                                const targetGameId = idTypuHry >= 0 ? idTypuHry : fallbackGameId;
-                                sessionStorage.setItem("autoStartWithBots", "true");
-                                localStorage.setItem("savedName", playerName);
-                                posthog?.capture('try_against_bots_clicked', { game_type_id: targetGameId, player_name: playerName });
-                                createGame(targetGameId, playerName);
-                            }}
-                        >
-                            {t("Vyzkoušet proti botům")}
-                        </button>
-                    </div>
+                    {!(gameToken && gameState.isTokenValid) && (
+                        <>
+                            <div className={css.orDivider}>
+                                <span>{t("nebo")}</span>
+                            </div>
+                            <button
+                                type="button"
+                                className={css.tryBotsButton}
+                                onClick={() => {
+                                    const trimmed = jmeno.trim();
+                                    const playerName = trimmed.length >= 3 && trimmed.length <= 15 ? trimmed : t("Hráč");
+                                    const fallbackGameId = gameState.gameTypesAvailable?.[0]?.id ?? 0;
+                                    const targetGameId = idTypuHry >= 0 ? idTypuHry : fallbackGameId;
+                                    sessionStorage.setItem("autoStartWithBots", "true");
+                                    localStorage.setItem("savedName", playerName);
+                                    posthog?.capture('try_against_bots_clicked', { game_type_id: targetGameId, player_name: playerName });
+                                    createGame(targetGameId, playerName);
+                                }}
+                            >
+                                {t("Hraješ sám? Vyzkoušet proti botům")}
+                            </button>
+                        </>
+                    )}
                     </div>
                     {worldQuizVisible && import.meta.env.VITE_WORLDQUIZ_AD_ACTIVE !== 'false' ?
                     <div className={css.box} >
