@@ -7,6 +7,8 @@ import java.nio.file.Paths;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.slf4j.Logger;
@@ -23,9 +25,33 @@ public class SpravceHernichPravidel {
     private static final Logger logger = LoggerFactory.getLogger(SpravceHernichPravidel.class);
 
     private static final List<HerniPlugin> pluginy = new ArrayList<>();
+    private static final Map<HerniPlugin, Boolean> podporaBotuCache = new ConcurrentHashMap<>();
 
     static {
         //pregeneruj();
+    }
+
+    public static boolean podporujeBoty(HerniPlugin plugin) {
+        if (plugin == null) {
+            return false;
+        }
+        return podporaBotuCache.computeIfAbsent(plugin, p -> {
+            HerniPravidla pravidla = null;
+            try {
+                pravidla = p.vytvor(null);
+                return pravidla != null && pravidla.podporujeBoty();
+            } catch (Exception e) {
+                logger.debug("Nepodařilo se zjistit podporu botů pro plugin {}: {}", p.getJmeno(), e.getMessage());
+                return false;
+            } finally {
+                if (pravidla != null) {
+                    try {
+                        pravidla.znicPravidla();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        });
     }
 
     public static String getJSONVytvoritelneHry() {
@@ -33,8 +59,12 @@ public class SpravceHernichPravidel {
                 .mapToObj(i -> {
                     HerniPlugin p = pluginy.get(i);
                     return String.format(
-                            "{\"id\":%d,\"jmeno\":\"%s\",\"popis\":\"%s\",\"url\":\"%s\"}",
-                            i, escapeJSON(p.getJmeno()), escapeJSON(p.getPopis()), escapeJSON(p.getURLPravidel())
+                            "{\"id\":%d,\"jmeno\":\"%s\",\"popis\":\"%s\",\"url\":\"%s\",\"podporujeBoty\":%b}",
+                            i,
+                            escapeJSON(p.getJmeno()),
+                            escapeJSON(p.getPopis()),
+                            escapeJSON(p.getURLPravidel()),
+                            podporujeBoty(p)
                     );
                 })
                 .collect(Collectors.joining(", ", "[", "]"));
@@ -67,6 +97,7 @@ public class SpravceHernichPravidel {
     public static void pregeneruj(){
         try {
             pluginy.clear();
+            podporaBotuCache.clear();
             
             // Zkus hledat pluginy v různých cestách
             Path[] cesty = {

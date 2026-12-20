@@ -59,8 +59,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                 ...gameStateDefault,
                 startedConection: true,
                 gameTypesAvailable: [
-                    { id: 1, name: "Bang!", description: "Klasická kovbojská střílečka (Mock)", url: "/img/karty/bang.png" },
-                    { id: 2, name: "Prší", description: "Klasická česká karetní hra (Mock)", url: "/img/karty/marias/sedma.png" }
+                    { id: 1, name: "Bang!", description: "Klasická kovbojská střílečka (Mock)", url: "/img/karty/bang.png", supportsBots: false },
+                    { id: 2, name: "Prší", description: "Klasická česká karetní hra (Mock)", url: "/img/karty/marias/sedma.png", supportsBots: true }
                 ]
             });
             return;

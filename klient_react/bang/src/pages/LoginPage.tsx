@@ -10,10 +10,12 @@ import config from '../config';
 import CookieBar from '../components/CookieBar';
 import Footer from '../components/web/Footer';
 import { translateServerText } from '../modules/gameActions';
+import { useDialog } from '../modules/DialogContext';
 
 export default function LoginPage() {
     const { t , i18n} = useTranslation();
     const posthog = usePostHog();
+    const { openDialog } = useDialog();
     const [gameCode, setGameCode] = useState('');
     const [jmeno, setJmeno] = useState(() => localStorage.getItem("savedName") || '');
     const [zobrazenaPaticka, setZobrazenaPaticka] = useState(config.showCookies);
@@ -23,6 +25,7 @@ export default function LoginPage() {
     const gameToken = sessionStorage.getItem("gameToken") || localStorage.getItem("gameToken");
     const [worldQuizVisible, setWorldQuizVisible] = useState(true);
     const [h1Title, setH1Title] = useState("");
+    const botGames = (gameState.gameTypesAvailable ?? []).filter(gt => gt.supportsBots);
     //const [menu, setMenu] = useState({x:0,y:0,visible:false})
     
 
@@ -190,7 +193,7 @@ export default function LoginPage() {
                         <span>{t("VYTVOŘIT_HRU_DLOUHÉ")}</span><span>{t("VYTVOŘIT_HRU_KRÁTKÉ")}</span>
                     </button>   
                     </div>
-                    {!(gameToken && gameState.isTokenValid) && (
+                    {!(gameToken && gameState.isTokenValid) && botGames.length > 0 && (
                         <>
                             <div className={css.orDivider}>
                                 <span>{t("nebo")}</span>
@@ -199,17 +202,82 @@ export default function LoginPage() {
                                 type="button"
                                 className={css.tryBotsButton}
                                 onClick={() => {
+                                    const launchBotGame = (targetGameId: number, playerName: string) => {
+                                        const gameTypeName = botGames.find(g => g.id === targetGameId)?.name;
+                                        sessionStorage.setItem("autoStartWithBots", "true");
+                                        localStorage.setItem("savedName", playerName);
+                                        setJmeno(playerName);
+                                        posthog?.capture('try_against_bots_clicked', {
+                                            game_type_id: targetGameId,
+                                            game_type_name: gameTypeName,
+                                            player_name: playerName,
+                                        });
+                                        createGame(targetGameId, playerName);
+                                    };
+
+                                    const chooseGameAndLaunch = (playerName: string) => {
+                                        const currentlySelected = botGames.find(g => g.id === idTypuHry);
+                                        if (currentlySelected) {
+                                            launchBotGame(currentlySelected.id, playerName);
+                                            return;
+                                        }
+                                        if (botGames.length === 1) {
+                                            launchBotGame(botGames[0].id, playerName);
+                                            return;
+                                        }
+                                        openDialog({
+                                            type: "CONFIRM_ACTION",
+                                            notClosable: false,
+                                            dialogHeader: t("Vyber hru proti botům"),
+                                            data: {
+                                                actions: botGames.map(g => ({
+                                                    id: g.id,
+                                                    name: translateServerText(g.name),
+                                                })),
+                                            },
+                                            callback: (selectedGameId: number) => {
+                                                launchBotGame(selectedGameId, playerName);
+                                            },
+                                        });
+                                    };
+
+                                    const askNameAndLaunch = (initialValue: string) => {
+                                        openDialog({
+                                            type: "TEXT",
+                                            notClosable: false,
+                                            dialogHeader: t("Vyzkoušet Prší proti botům"),
+                                            data: {
+                                                title: t("Jak se chceš jmenovat?"),
+                                                placeholder: t("Tvoje jméno:"),
+                                                buttonText: t("Hrát proti botům"),
+                                                defaultValue: initialValue,
+                                            },
+                                            callback: (enteredName: string) => {
+                                                const clean = enteredName.trim();
+                                                if (clean.length < 3) {
+                                                    toast.error(t("Udělej to jméno delší, prosím"));
+                                                    askNameAndLaunch(clean);
+                                                    return;
+                                                }
+                                                if (clean.length > 15) {
+                                                    toast.error(t("Udělej to jméno kratší, prosím"));
+                                                    askNameAndLaunch(clean);
+                                                    return;
+                                                }
+                                                chooseGameAndLaunch(clean);
+                                            },
+                                        });
+                                    };
+
                                     const trimmed = jmeno.trim();
-                                    const playerName = trimmed.length >= 3 && trimmed.length <= 15 ? trimmed : t("Hráč");
-                                    const fallbackGameId = gameState.gameTypesAvailable?.[0]?.id ?? 0;
-                                    const targetGameId = idTypuHry >= 0 ? idTypuHry : fallbackGameId;
-                                    sessionStorage.setItem("autoStartWithBots", "true");
-                                    localStorage.setItem("savedName", playerName);
-                                    posthog?.capture('try_against_bots_clicked', { game_type_id: targetGameId, player_name: playerName });
-                                    createGame(targetGameId, playerName);
+                                    if (trimmed.length >= 3 && trimmed.length <= 15) {
+                                        chooseGameAndLaunch(trimmed);
+                                    } else {
+                                        askNameAndLaunch(trimmed);
+                                    }
                                 }}
                             >
-                                {t("Hraješ sám? Vyzkoušet proti botům")}
+                                {t("Hraješ sám? Vyzkoušet Prší proti botům")}
                             </button>
                         </>
                     )}

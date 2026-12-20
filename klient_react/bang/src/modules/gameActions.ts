@@ -678,8 +678,8 @@ export function handleGameMessage(
         }
         case "infoHer": {
             try {
-                const json = JSON.parse(payload) as {verze:string,hry:{jmeno:string,id:number,popis:string,url:string}[]};
-                setGameState(prev=>({...prev, gameTypesAvailable: json.hry.map(h=>({id:h.id,name:h.jmeno,description:h.popis,url:h.url}))}));
+                const json = JSON.parse(payload) as {verze:string,hry:{jmeno:string,id:number,popis:string,url:string,podporujeBoty?:boolean}[]};
+                setGameState(prev=>({...prev, gameTypesAvailable: json.hry.map(h=>({id:h.id,name:h.jmeno,description:h.popis,url:h.url,supportsBots:Boolean(h.podporujeBoty)}))}));
             }catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));

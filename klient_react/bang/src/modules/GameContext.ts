@@ -69,7 +69,7 @@ export type GameStateType = {
     inGame: boolean;
     gameStarted: boolean;
     gameEnded: boolean;
-    gameTypesAvailable?: Array<{ id: number; name: string; description: string; url: string }>;
+    gameTypesAvailable?: Array<{ id: number; name: string; description: string; url: string; supportsBots?: boolean }>;
     gameTypeName?: string;
     supportsBots?: boolean;
     maxBots?: number;

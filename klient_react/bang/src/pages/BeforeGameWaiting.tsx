@@ -21,6 +21,11 @@ export default function BeforeGameWaiting() {
         if (sessionStorage.getItem("autoStartWithBots") !== "true") return;
         if (!gameState.isAdmin || !gameState.gameCode) return;
 
+        if (gameState.supportsBots === false) {
+            sessionStorage.removeItem("autoStartWithBots");
+            return;
+        }
+
         if (gameState.supportsBots) {
             autoBotsTriggeredRef.current = true;
             sessionStorage.removeItem("autoStartWithBots");

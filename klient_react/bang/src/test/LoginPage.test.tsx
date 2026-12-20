@@ -3,8 +3,14 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import LoginPage from '../pages/LoginPage';
 import * as GameContextModule from '../modules/GameContext';
 
+const mockOpenDialog = vi.fn();
+
 vi.mock('@posthog/react', () => ({
   usePostHog: () => ({ capture: vi.fn() }),
+}));
+
+vi.mock('../modules/DialogContext', () => ({
+  useDialog: () => ({ dialog: null, openDialog: mockOpenDialog, closeDialog: vi.fn() }),
 }));
 
 describe('LoginPage Component', () => {
@@ -14,14 +20,15 @@ describe('LoginPage Component', () => {
   beforeEach(() => {
     mockConnectToGame = vi.fn();
     mockCreateGame = vi.fn();
+    mockOpenDialog.mockReset();
 
     vi.spyOn(GameContextModule, 'useGame').mockReturnValue({
       gameState: {
         ...GameContextModule.gameStateDefault,
         startedConection: true,
         gameTypesAvailable: [
-          { id: 0, name: 'Bang!', description: 'Střílečka', url: 'bang.png' },
-          { id: 1, name: 'Prší', description: 'Karetní hra', url: 'sedma.png' },
+          { id: 0, name: 'Bang!', description: 'Střílečka', url: 'bang.png', supportsBots: false },
+          { id: 1, name: 'Prší', description: 'Karetní hra', url: 'sedma.png', supportsBots: true },
         ],
       },
       connectToGame: mockConnectToGame,
@@ -103,5 +110,51 @@ describe('LoginPage Component', () => {
     fireEvent.change(select, { target: { value: '1' } });
 
     expect(screen.getByText('Karetní hra')).toBeInTheDocument();
+  });
+
+  it('při kliknutí na Vyzkoušet Prší proti botům bez uloženého jména otevře dialog pro zadání jména', () => {
+    render(<LoginPage />);
+
+    const botsBtn = screen.getByRole('button', { name: /vyzkoušet prší proti botům/i });
+    fireEvent.click(botsBtn);
+
+    expect(mockOpenDialog).toHaveBeenCalledTimes(1);
+    const dialogArg = mockOpenDialog.mock.calls[0][0];
+    expect(dialogArg.type).toBe('TEXT');
+
+    dialogArg.callback('Honza');
+    expect(mockCreateGame).toHaveBeenCalledWith(1, 'Honza');
+    expect(sessionStorage.getItem('autoStartWithBots')).toBe('true');
+  });
+
+  it('při kliknutí na Vyzkoušet Prší proti botům s uloženým jménem rovnou založí Prší', () => {
+    localStorage.setItem('savedName', 'Honza');
+    render(<LoginPage />);
+
+    const botsBtn = screen.getByRole('button', { name: /vyzkoušet prší proti botům/i });
+    fireEvent.click(botsBtn);
+
+    expect(mockOpenDialog).not.toHaveBeenCalled();
+    expect(mockCreateGame).toHaveBeenCalledWith(1, 'Honza');
+    expect(sessionStorage.getItem('autoStartWithBots')).toBe('true');
+  });
+
+  it('nezobrazí tlačítko proti botům, pokud žádná dostupná hra boty nepodporuje', () => {
+    vi.spyOn(GameContextModule, 'useGame').mockReturnValue({
+      gameState: {
+        ...GameContextModule.gameStateDefault,
+        startedConection: true,
+        gameTypesAvailable: [
+          { id: 0, name: 'Bang!', description: 'Střílečka', url: 'bang.png', supportsBots: false },
+        ],
+      },
+      connectToGame: mockConnectToGame,
+      createGame: mockCreateGame,
+      returnToGame: vi.fn(),
+      isConnected: true,
+    } as any);
+
+    render(<LoginPage />);
+    expect(screen.queryByRole('button', { name: /proti botům/i })).not.toBeInTheDocument();
   });
 });
