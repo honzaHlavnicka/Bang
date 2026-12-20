@@ -35,6 +35,7 @@ public class Preskoc extends Karta implements HratelnaKarta{
     @Override
     public boolean odehrat(Hrac kym) {
         hra.getSpravceTahu().dalsiHrac();
+        return true;
     }
     
 }
