@@ -80,7 +80,7 @@
     border-radius: 50%;
     border: 1px solid transparent;
     background: transparent;
-    color: #8d6e63;
+    color: #5d4037;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -125,7 +125,7 @@
     margin: 0;
     font-size: 0.98rem;
     line-height: 1.5;
-    color: #5d4037;
+    color: #3e2723;
     max-width: 44ch;
 }
 
@@ -183,7 +183,7 @@
 }
 
 .textInput::placeholder {
-    color: #a1887f;
+    color: #795548;
 }
 
 .textInput:focus {
@@ -213,9 +213,10 @@
     transform: translateY(-2px);
 }
 
-.cardChoiceSelected {
-    border-color: #764300;
-    background-color: rgba(118, 67, 0, 0.14);
+.cardChoiceSelected,
+.cardChoiceSelected:hover {
+    border-color: brown;
+    background-color: brown;
 }
 
 .playerList {
@@ -263,7 +264,7 @@
 
 .selectionHint {
     font-size: 0.88rem;
-    color: #8d6e63;
+    color: #5d4037;
     line-height: 1.4;
 }
 
@@ -292,7 +293,7 @@
 }
 
 :global(.darkMode) .dialogCloseBtn {
-    color: #a1887f;
+    color: #d7ccc8;
 }
 
 :global(.darkMode) .dialogCloseBtn:hover {
@@ -305,7 +306,7 @@
 }
 
 :global(.darkMode) .dialogMessage {
-    color: #d7ccc8;
+    color: #efebe9;
 }
 
 :global(.darkMode) .secondaryButton {
@@ -325,7 +326,7 @@
 }
 
 :global(.darkMode) .textInput::placeholder {
-    color: #8d6e63;
+    color: #bcaaa4;
 }
 
 :global(.darkMode) .textInput:focus {
@@ -337,9 +338,10 @@
     background-color: rgba(255, 255, 255, 0.06);
 }
 
-:global(.darkMode) .cardChoiceSelected {
+:global(.darkMode) .cardChoiceSelected,
+:global(.darkMode) .cardChoiceSelected:hover {
     border-color: #4caf50;
-    background-color: rgba(41, 97, 24, 0.28);
+    background-color: #296118;
 }
 
 :global(.darkMode) .playerOption {
@@ -362,7 +364,7 @@
 }
 
 :global(.darkMode) .selectionHint {
-    color: #a1887f;
+    color: #d7ccc8;
 }
 
 @media (max-width: 480px) {
