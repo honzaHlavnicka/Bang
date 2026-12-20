@@ -4,12 +4,13 @@ import { useRef, useEffect, useCallback, useState } from "react";
 
 export function Deck({ images }: { images: string[] }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const deckHistoryRef = useRef<Array<{ img: HTMLImageElement; dx: number; dy: number; deg: number }>>([]);
+    const deckHistoryRef = useRef<Array<{ index: number; img: HTMLImageElement; dx: number; dy: number; deg: number }>>([]);
     const { setNodeRef, isOver } = useDroppable({ id: "discardPile" });
     const [dimensions, setDimensions] = useState({ width: 300, height: 300 });
 
-    // Pomocný ref pro uložení poslední zpracované délky pole, abychom reagovali jen na reálné změny
+    // Pomocný ref pro uložení poslední zpracované délky pole a generace resetu
     const lastLengthRef = useRef(0);
+    const generationRef = useRef(0);
 
     const nahodneCislo = (min: number, max: number) => {
         return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -111,9 +112,10 @@ export function Deck({ images }: { images: string[] }) {
         prekresliVsechno();
     }, [dimensions, prekresliVsechno]);
 
-    // 3. Efekt, který reaguje POUZE na přidání nové karty do pole `images`
+    // 3. Efekt, který reaguje POUZE na přidání nových karet do pole `images`
     useEffect(() => {
         if (images.length === 0) {
+            generationRef.current += 1;
             deckHistoryRef.current = [];
             lastLengthRef.current = 0;
             prekresliVsechno();
@@ -125,41 +127,52 @@ export function Deck({ images }: { images: string[] }) {
             return;
         }
 
-        const raw = images[images.length - 1];
-        if (!raw || typeof raw !== "string") return;
+        const startIdx = Math.max(lastLengthRef.current, images.length - 20);
+        const newImages = images.slice(startIdx);
+        lastLengthRef.current = images.length;
+        const currentGeneration = generationRef.current;
 
-        const src = raw.startsWith("/") || raw.startsWith("http") ? raw : `/img/karty/${raw}.png`;
-        
-        const img = new window.Image();
-        img.src = src;
-        img.onload = () => {
-            const novaKarta = {
-                img,
-                dx: nahodneCislo(-30, 30), 
-                dy: nahodneCislo(-30, 30),
-                deg: nahodneCislo(-30, 30) 
+        newImages.forEach((raw, offset) => {
+            if (!raw || typeof raw !== "string") return;
+
+            const cardIndex = startIdx + offset;
+            const src = raw.startsWith("/") || raw.startsWith("http") ? raw : `/img/karty/${raw}.png`;
+            const img = new window.Image();
+            img.src = src;
+            img.onload = () => {
+                if (generationRef.current !== currentGeneration) return;
+                const novaKarta = {
+                    index: cardIndex,
+                    img,
+                    dx: nahodneCislo(-30, 30),
+                    dy: nahodneCislo(-30, 30),
+                    deg: nahodneCislo(-30, 30)
+                };
+
+                deckHistoryRef.current.push(novaKarta);
+                deckHistoryRef.current.sort((a, b) => a.index - b.index);
+
+                if (deckHistoryRef.current.length > 20) {
+                    deckHistoryRef.current = deckHistoryRef.current.slice(-20);
+                }
+
+                prekresliVsechno();
             };
-
-            deckHistoryRef.current.push(novaKarta);
-            
-            if (deckHistoryRef.current.length > 20) {
-                deckHistoryRef.current.shift();
-            }
-
-            lastLengthRef.current = images.length;
-            prekresliVsechno();
-        };
+        });
     }, [images]); // Záměrně odebráno 'prekresliVsechno' ze závislostí
 
     return (
         <canvas
+            data-testid="discard-pile"
+            data-discard-count={images.length}
+            data-top-card={images[images.length - 1] ?? ""}
             ref={(node) => {
                 canvasRef.current = node;
-                setNodeRef(node); 
+                setNodeRef(node);
             }}
-            style={{ 
+            style={{
                 width: "100%",
-                maxWidth: "clamp(6.5em, 30vw, 300px)", 
+                maxWidth: "clamp(6.5em, 30vw, 300px)",
                 aspectRatio: "1 / 1",
                 outline: isOver ? "2px solid yellow" : undefined,
                 boxSizing: "border-box"

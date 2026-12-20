@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { GameContext, gameStateDefault } from "./GameContext";
 import type { GameStateType } from "./GameContext";
-import { handleGameMessage, connectToGame, changePlayerName, chooseCharacter, createGame, startGame, playCard, drawCard, returnToGame, endTurn, fireCard, putCardInPlay, putCardInPlayOnPlayer, clickUIButton, startNewGameAndDeleteThisOne, kickPlayer, sendGameConfigChange, addBot } from "./gameActions";
+import { handleGameMessage, resetGameState, markPendingRejoin, connectToGame, changePlayerName, chooseCharacter, createGame, startGame, playCard, drawCard, returnToGame, endTurn, fireCard, putCardInPlay, putCardInPlayOnPlayer, clickUIButton, startNewGameAndDeleteThisOne, kickPlayer, sendGameConfigChange, addBot } from "./gameActions";
 import toast from "react-hot-toast";
 import { useDialog } from "./DialogContext";
 import { notify } from "./notify";
@@ -10,19 +10,30 @@ import i18n from "i18next";
 import posthog from "./posthog";
 import { getMockActions } from "./mockData";
 
+const DISCONNECT_DIALOG_ID = "disconnect-dialog";
+
 export function GameProvider({ children }: { children: React.ReactNode }) {
     const [gameState, setGameState] = useState<GameStateType>(gameStateDefault);
     const [ws, setWs] = useState<WebSocket | null>(null);
-    const { openDialog, closeDialog } = useDialog();
+    const { openDialog, closeDialogById } = useDialog();
     const { t } = useTranslation();
 
     const isMock = import.meta.env.DEV && new URLSearchParams(window.location.search).has("mock");
 
-    // drž aktuální stav ve ref, aby ho onmessage vždy četl aktuální
+    // Drž aktuální stav synchronně ve ref, aby onmessage četl čerstvá data i během rychlé dávky zpráv
     const stateRef = useRef<GameStateType>(gameState);
-    useEffect(() => {
-        stateRef.current = gameState;
-    }, [gameState]);
+    const wsRef = useRef<WebSocket | null>(null);
+
+    const updateGameState = useCallback(
+        (updater: React.SetStateAction<GameStateType>) => {
+            const next = typeof updater === "function"
+                ? (updater as (prev: GameStateType) => GameStateType)(stateRef.current)
+                : updater;
+            stateRef.current = next;
+            setGameState(next);
+        },
+        []
+    );
 
     const isOtherTabConnectedRef = useRef(false);
 
@@ -37,7 +48,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             console.log("Mock Mode is ACTIVE! No server connection will be made.");
             const mockMode = new URLSearchParams(window.location.search).get("mock");
             if (mockMode === "aftergame-guest") {
-                setGameState({
+                updateGameState({
                     ...gameStateDefault,
                     startedConection: true,
                     inGame: true,
@@ -55,7 +66,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                 });
                 return;
             }
-            setGameState({
+            updateGameState({
                 ...gameStateDefault,
                 startedConection: true,
                 gameTypesAvailable: [
@@ -77,6 +88,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                 reconnectTimeout = null;
             }
 
+            // Pokud existuje předchozí socket, zavřeme ho před vytvořením nového
+            const previousSocket = activeSocket;
+
             const socketAddress = `${import.meta.env.VITE_SERVER_PROTOCOL || "ws"}://${import.meta.env.VITE_SERVER_HOST || "localhost"}:${import.meta.env.VITE_SERVER_PORT || "22207"}/ws`;
             const params = new URLSearchParams(window.location.search);
             const addrParam = params.get("adress");
@@ -93,13 +107,18 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             const socket = new WebSocket(socketUrl);
             activeSocket = socket;
 
+            if (previousSocket && (previousSocket.readyState === WebSocket.CONNECTING || previousSocket.readyState === WebSocket.OPEN)) {
+                previousSocket.close();
+            }
+
             socket.onopen = () => {
-                if (isUnmounted) {
+                if (isUnmounted || activeSocket !== socket) {
                     socket.close();
                     return;
                 }
+                wsRef.current = socket;
                 setWs(socket);
-                
+
                 if (resetAttemptTimeout) {
                     clearTimeout(resetAttemptTimeout);
                 }
@@ -136,8 +155,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                     socket.send("overeniTokenu:" + token);
                 }
 
-                // Pokud se nám podařilo znovupřipojit, zavřeme chybový dialog odpojení, pokud byl otevřený
-                closeDialog();
+                // Zavřeme pouze chybový dialog odpojení podle jeho ID, pokud je stále otevřený
+                closeDialogById?.(DISCONNECT_DIALOG_ID);
 
                 if (import.meta.env.VITE_DEBUG) {
                     console.log("Debug mode is ON. Socket address: " + socketUrl);
@@ -148,21 +167,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                 const current = stateRef.current;
                 if (current.inGame && token) {
                     console.log(`Auto-rejoining game using token: ${token}`);
-                    setGameState(prev => ({
-                        ...gameStateDefault,
+                    updateGameState(prev => resetGameState(prev, {
                         name: prev.name,
                         gameCode: prev.gameCode,
-                        gameTypesAvailable: prev.gameTypesAvailable,
                         inGame: true,
                         startedConection: true
                     }));
+                    markPendingRejoin(socket);
                     socket.send("vraceniSe:" + token);
-                    toast.success(t("Znovupřipojeno ke hře"));
                 }
             };
 
             const handleOtherTabConnected = () => {
                 isOtherTabConnectedRef.current = true;
+                wsRef.current = null;
+                setWs(null);
                 if (reconnectTimeout) {
                     clearTimeout(reconnectTimeout);
                     reconnectTimeout = null;
@@ -187,27 +206,19 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                         if (confirmed) {
                             isOtherTabConnectedRef.current = false;
                             reconnectAttempt = 0;
-                            stateRef.current = {
-                                ...gameStateDefault,
-                                name: stateRef.current.name,
-                                gameCode: stateRef.current.gameCode,
-                                gameTypesAvailable: stateRef.current.gameTypesAvailable,
-                                inGame: true,
-                                startedConection: true
-                            };
-                            setGameState(prev => ({
-                                ...gameStateDefault,
+                            updateGameState(prev => resetGameState(prev, {
                                 name: prev.name,
                                 gameCode: prev.gameCode,
-                                gameTypesAvailable: prev.gameTypesAvailable,
                                 inGame: true,
                                 startedConection: true
                             }));
                             connectSocket();
                         } else {
                             isOtherTabConnectedRef.current = false;
-                            stateRef.current = { ...stateRef.current, inGame: false, gameCode: null };
-                            setGameState(prev => ({ ...prev, inGame: false, gameCode: null }));
+                            updateGameState(prev => resetGameState(prev, {
+                                inGame: false,
+                                gameCode: null
+                            }));
                             reconnectAttempt = 0;
                             connectSocket();
                         }
@@ -216,12 +227,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             };
 
             socket.onmessage = (event) => {
-                if (isUnmounted) return;
-                handleGameMessage(event, setGameState, stateRef, openDialog, socket, notify, handleOtherTabConnected);
+                if (isUnmounted || activeSocket !== socket) return;
+                handleGameMessage(event, updateGameState, stateRef, openDialog, socket, notify, handleOtherTabConnected, wsRef);
             };
 
             socket.onclose = () => {
-                if (isUnmounted) return;
+                if (isUnmounted || activeSocket !== socket) return;
+                wsRef.current = null;
                 setWs(null);
                 console.log("WebSocket disconnected");
 
@@ -243,7 +255,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                         `${t("Připojení ztraceno. Pokouším se o znovupřipojení...")} (${reconnectAttempt}/${maxConnectAttempts})`,
                         { id: "reconnect-toast" }
                     );
-                    
+
                     reconnectTimeout = setTimeout(() => {
                         connectSocket();
                     }, delay);
@@ -257,6 +269,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                     const token = sessionStorage.getItem("gameToken") || localStorage.getItem("gameToken");
                     if (current.inGame && token) {
                         openDialog({
+                            dialogId: DISCONNECT_DIALOG_ID,
                             type: "CONFIRM",
                             data: {
                                 title: t("Odpojení"),
@@ -272,6 +285,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                         });
                     } else {
                         openDialog({
+                            dialogId: DISCONNECT_DIALOG_ID,
                             type: "INFO",
                             data: {
                                 header: t("Odpojení"),
@@ -318,6 +332,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                 i18n.removeResourceBundle(lng, 'plugin');
             });
             document.removeEventListener("visibilitychange", handleVisibilityChange);
+            wsRef.current = null;
             if (activeSocket) {
                 activeSocket.close();
             }
@@ -333,29 +348,29 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     // Mockovací akce
-    const mockActions = getMockActions(setGameState);
+    const mockActions = getMockActions(updateGameState);
 
     return (
         <GameContext.Provider value={{
             gameState,
             isConnected: ws !== null,
-            connectToGame: (gameCode, name) => isMock ? mockActions.connectToGame(gameCode, name) : connectToGame(ws, setGameState, gameCode, name),
+            connectToGame: (gameCode, name) => isMock ? mockActions.connectToGame(gameCode, name) : connectToGame(ws, updateGameState, gameCode, name),
             changePlayerName: (newName) => isMock ? mockActions.changePlayerName(newName) : changePlayerName(ws, newName),
-            chooseCharacter: (characterName) => isMock ? mockActions.chooseCharacter(characterName) : chooseCharacter(ws, setGameState, characterName),
+            chooseCharacter: (characterName) => isMock ? mockActions.chooseCharacter(characterName) : chooseCharacter(ws, updateGameState, characterName),
             startGame: () => { if (isMock) mockActions.startGame(); else startGame(ws); },
             endTurn: () => { if (isMock) mockActions.endTurn(); else endTurn(ws); },
-            createGame: (gameTypeId, name) => isMock ? mockActions.createGame(gameTypeId, name) : createGame(ws, gameTypeId, name),
+            createGame: (gameTypeId, name) => isMock ? mockActions.createGame(gameTypeId, name) : createGame(ws, gameTypeId, name, updateGameState),
             drawCard: () => isMock ? mockActions.drawCard() : drawCard(ws),
             playCard: (cardId) => isMock ? mockActions.playCard(cardId) : playCard(ws, cardId),
-            returnToGame: () => { if (isMock) mockActions.returnToGame(); else returnToGame(ws, setGameState); },
+            returnToGame: () => { if (isMock) mockActions.returnToGame(); else returnToGame(ws, updateGameState); },
             fireCard: (cardId) => isMock ? mockActions.fireCard(cardId) : fireCard(ws, cardId),
             putCardInPlay: (cardId) => isMock ? mockActions.putCardInPlay(cardId) : putCardInPlay(ws, cardId),
             putCardInPlayOnPlayer: (cardId, playerId) => isMock ? mockActions.putCardInPlayOnPlayer(cardId, playerId) : putCardInPlayOnPlayer(ws, cardId, playerId),
             clickUIButton: (buttonId) => isMock ? mockActions.clickUIButton(buttonId) : clickUIButton(ws, buttonId),
-            startNewGameAndDeleteThisOne: () => isMock ? mockActions.startNewGameAndDeleteThisOne() : startNewGameAndDeleteThisOne(ws, openDialog, gameState),
+            startNewGameAndDeleteThisOne: () => isMock ? mockActions.startNewGameAndDeleteThisOne() : startNewGameAndDeleteThisOne(ws, openDialog, gameState, wsRef),
             kickPlayer: (playerId) => { if (!isMock) kickPlayer(ws, playerId); },
             setGameConfigValue: (key, value) => {
-                setGameState(prev => ({
+                updateGameState(prev => ({
                     ...prev,
                     gameConfigValues: {
                         ...(prev.gameConfigValues || {}),

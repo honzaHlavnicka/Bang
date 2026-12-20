@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { CardType } from "./GameContext";
 
 type dialogBase = {
+    dialogId?: string;
     notClosable?: boolean;
     dialogHeader?: string;
 }
@@ -88,6 +89,7 @@ export type DialogContextType = {
     dialog: DialogState;
     openDialog: (dialog:DialogState) => void;
     closeDialog: () => void;
+    closeDialogById?: (dialogId: string) => void;
 
 };
 

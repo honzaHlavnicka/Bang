@@ -18,6 +18,7 @@ import cz.honzaa.bang.sdk.ZpravoveUtils;
 import cz.honzaa.bang.sdk.Efekt;
 import cz.honzaa.bang.sdk.HratelnaKarta;
 import cz.honzaa.bang.sdk.VylozitelnaKarta;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Timer;
@@ -1185,8 +1186,8 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
         json.put("kodHry", idHry);
         json.put("typPravidel", hra.getHerniPravidla().getClass().getName());
         json.put("jeZahajena", hra.isZahajena() ? "Zahájena" : "čekání");
-        List<Hrac> hraciList = hra.getHraci();
-        List<Hrac> hrajiciHraci = hra.getHrajiciHraci();
+        List<Hrac> hraciList = new ArrayList<>(hra.getHraci());
+        List<Hrac> hrajiciHraci = new ArrayList<>(hra.getHrajiciHraci());
         json.put("pocetHracuRealne", hraciList.size());
         json.put("pocetHracuPodleKomunikatoru", pocetPripojenychHracu.get());
         json.put("pocetHrajiichHracu", hrajiciHraci.size());
@@ -1195,8 +1196,10 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
         JSONArray seznamHracu = new JSONArray();
         int pocetKaretVRuce = 0;
         int pocetKaretVeHre = 0;
-        int pocetKaretVBalicku = hra.getBalicek().pocet();
-        int pocetKaretVOdhazovacimBalicku = hra.getOdhazovaciBalicek().pocet();
+        List<Karta> lizaciKopie = hra.getBalicek().nahledni(hra.getBalicek().pocet());
+        List<Karta> odhazovaciKopie = hra.getOdhazovaciBalicek().nahledni(hra.getOdhazovaciBalicek().pocet());
+        int pocetKaretVBalicku = lizaciKopie.size();
+        int pocetKaretVOdhazovacimBalicku = odhazovaciKopie.size();
         
         
         for (Hrac hrac : hraciList) {
@@ -1214,7 +1217,7 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
 
             // Karty v ruce
             JSONArray kartyVRuce = new JSONArray();
-            for (Karta karta : hrac.getKarty()) {
+            for (Karta karta : new ArrayList<>(hrac.getKarty())) {
                 kartyVRuce.put(kartaToJSON(karta));
             }
             hracJson.put("pocetKaret", kartyVRuce.length());
@@ -1223,7 +1226,7 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
 
             // Vyložené karty
             JSONArray vylozeneKarty = new JSONArray();
-            for (Karta karta : hrac.getVylozeneKarty()) {
+            for (Karta karta : new ArrayList<>(hrac.getVylozeneKarty())) {
                 vylozeneKarty.put(kartaToJSON(karta));
             }
             hracJson.put("vylozeneKarty", vylozeneKarty);
@@ -1231,7 +1234,7 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
 
             // Efekty
             JSONArray effectsArray = new JSONArray();
-            for (Efekt efekt : hrac.getEfekty()) {
+            for (Efekt efekt : new ArrayList<>(hrac.getEfekty())) {
                 effectsArray.put(efekt.getClass().getSimpleName());
             }
             hracJson.put("efekty", effectsArray);
@@ -1257,12 +1260,12 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
         // Balíčky
         JSONObject balicky = new JSONObject();
         JSONArray lizaci = new JSONArray();
-        for (Karta karta : hra.getBalicek().nahledni(pocetKaretVBalicku)){ // nahoře v balíčku = první 
+        for (Karta karta : lizaciKopie){ // nahoře v balíčku = první 
             lizaci.put(kartaToJSON(karta));
         }
         balicky.put("lizaci", lizaci);
         JSONArray odhazovaci = new JSONArray();
-        for (Karta karta : hra.getOdhazovaciBalicek().nahledni(pocetKaretVOdhazovacimBalicku)) { // nahoře v balíčku = první 
+        for (Karta karta : odhazovaciKopie) { // nahoře v balíčku = první 
             odhazovaci.put(kartaToJSON(karta));
         }
         balicky.put("odhazovaci",odhazovaci);
@@ -1285,7 +1288,7 @@ public class KomunikatorHryImp implements cz.honzaa.bang.sdk.KomunikatorHry{
             JSONObject cekajiciOdpovedJson = new JSONObject();
             cekajiciOdpovedJson.put("id",id);
             cekajiciOdpovedJson.put("jeHotova", cekajiciOdpoved.isDone());
-            cekajiciOdpovediJson.put(cekajiciOdpoved);
+            cekajiciOdpovediJson.put(cekajiciOdpovedJson);
         });
         
         json.put("cekajiciOdpovedi", cekajiciOdpovediJson);

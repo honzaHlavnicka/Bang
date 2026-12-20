@@ -161,4 +161,10 @@ describe("MyThings InPlayCards dropzone a chování PC vs mobil", () => {
         expect(dialogArg.data.actions.map((a: { id: number }) => a.id)).toContain(0);
         expect(dialogArg.data.actions.map((a: { id: number }) => a.id)).toContain(1);
     });
+
+    it("neoznačí hráče jako na tahu, když jsou playerId i turnPlayerId null", () => {
+        setViewport(1280, 900);
+        const { container } = renderMyThings({ playerId: null, turnPlayerId: null });
+        expect(container.querySelector(".my-turn-active")).toBeNull();
+    });
 });

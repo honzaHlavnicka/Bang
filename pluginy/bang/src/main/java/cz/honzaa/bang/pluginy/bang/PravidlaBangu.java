@@ -277,7 +277,6 @@ public class PravidlaBangu implements HerniPravidla{
                 hra.getKomunikator().posliNovouKartu(vultureSam, karta);
             }else{
                 hra.getOdhazovaciBalicek().vratNahoru(karta);
-                hra.getKomunikator().posli(komu, "odehrat:" + komu.getId() + "," + karta.toJSON());
                 hra.getKomunikator().posliSpaleniKarty(komu, karta);
             }
         }

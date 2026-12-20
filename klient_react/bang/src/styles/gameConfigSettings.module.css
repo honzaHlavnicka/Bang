@@ -280,6 +280,20 @@
     background-color: rgba(255, 255, 255, 0.5);
 }
 
+.multiSelectContainer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.multiSelectOption {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
 .notice {
     margin-top: 10px;
     font-size: 0.75rem;

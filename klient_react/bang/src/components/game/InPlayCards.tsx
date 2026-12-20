@@ -11,6 +11,7 @@ export default function InPlayCards({ vylozeneKarty }: { vylozeneKarty: CardType
 
     return (
         <div
+            data-testid="in-play-dropzone"
             style={{
                 position: "relative",
                 border: "none",
@@ -23,7 +24,7 @@ export default function InPlayCards({ vylozeneKarty }: { vylozeneKarty: CardType
                 justifyContent: "center",
             }}
         >
-            <Cards isAnimated={false} isRotated={false} cards={vylozeneKarty} />
+            <Cards dataTestId="my-in-play-cards" isAnimated={false} isRotated={false} cards={vylozeneKarty} />
             <div
                 ref={setNodeRef}
                 style={{

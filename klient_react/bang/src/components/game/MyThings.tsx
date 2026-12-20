@@ -103,10 +103,16 @@ export default function MyThings() {
             padding: "2px 6px",
         };
 
-        const isMyTurn = gameState.playerId === gameState.turnPlayerId;
+        const isMyTurn = gameState.playerId != null && gameState.playerId === gameState.turnPlayerId;
 
         return (
-            <div style={{ width: "100%", maxWidth: "100%", minWidth: 0, display: "flex", flexDirection: "column", flex: "0 0 auto", zIndex: 3 }}>
+            <div
+                data-testid="my-things"
+                data-is-my-turn={String(isMyTurn)}
+                data-health={zdravy}
+                data-character={postava}
+                style={{ width: "100%", maxWidth: "100%", minWidth: 0, display: "flex", flexDirection: "column", flex: "0 0 auto", zIndex: 3 }}
+            >
                 <style>{`
                     @keyframes myTurnPulse {
                         0% { transform: scale(1); box-shadow: 0 0 5px rgba(234, 179, 8, 0.5); }
@@ -125,20 +131,26 @@ export default function MyThings() {
                     {gameState.allowedUIElements.includes("POSTAVA") ? <Card image={`/img/karty/postavy/${postava}.png`} />: null}
                     {gameState.allowedUIElements.includes("ZIVOTY") ?  <Card image={`/img/velkeZivoty/${zdravy}zivoty.png`} />: null}
                     <div style={{ width: "30px", flex: "0 0 auto" }} />
-                    <Cards isDragable={true} onClickCard={CardClick} cards={vylozeneKarty} isInline={false} />
+                    <Cards dataTestId="my-in-play-cards" isDragable={true} onClickCard={CardClick} cards={vylozeneKarty} isInline={false} />
                 </MobileInPlayRow>
 
                 <div className={scrollableCss.scrollable} style={rowScrollStyle}>
-                    <Cards isDragable={true} onClickCard={CardClick} cards={karty} isInline={false} />
+                    <Cards dataTestId="my-hand-cards" isDragable={true} onClickCard={CardClick} cards={karty} isInline={false} />
                 </div>
             </div>
         )
     }
 
-    const isMyTurn = gameState.playerId === gameState.turnPlayerId;
+    const isMyTurn = gameState.playerId != null && gameState.playerId === gameState.turnPlayerId;
 
     return (
-        <div style={{ width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "row", justifyContent: "center", alignItems: "flex-end", flex: "0 0 auto" }}>
+        <div
+            data-testid="my-things"
+            data-is-my-turn={String(isMyTurn)}
+            data-health={zdravy}
+            data-character={postava}
+            style={{ width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "row", justifyContent: "center", alignItems: "flex-end", flex: "0 0 auto" }}
+        >
             <style>{`
                 @keyframes myTurnPulse {
                     0% { transform: scale(1); box-shadow: 0 0 5px rgba(234, 179, 8, 0.5); }
@@ -163,7 +175,7 @@ export default function MyThings() {
                 {(gameState.allowedUIElements.includes("VYLOZENE_KARTY")) ?
                     <InPlayCards vylozeneKarty={vylozeneKarty} />
                 : null}
-                <Cards cards={karty}/>
+                <Cards dataTestId="my-hand-cards" cards={karty}/>
             </div>
         </div>
     );

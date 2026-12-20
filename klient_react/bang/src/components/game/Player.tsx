@@ -25,7 +25,17 @@ export default function Player({jmeno,postava = "TESTOVACI2",pocetKaret = 8,poce
         transition: "background-color 0.2s",
     };
     return (
-            <div ref={setNodeRef} style={{...playerStyle,  }}>
+            <div
+                ref={setNodeRef}
+                data-testid={`opponent-${playerId}`}
+                data-player-id={playerId}
+                data-player-name={jmeno}
+                data-health={pocetZivotu}
+                data-cards-count={pocetKaret}
+                data-is-turn={String(naTahu)}
+                data-online={String(isOnline)}
+                style={{...playerStyle,  }}
+            >
                 <div style={{ display: "flex" , justifyContent:"flex-start", alignItems:"center"}}>
                     <div>
                     <NameTag jmeno={jmeno} isDead={isDead} showDeadIndicator={povoleneUI.includes("ZIVOTY")} style={{backgroundColor:(naTahu?"yellow":"white")}} isOnline={isOnline}/>
@@ -41,7 +51,7 @@ export default function Player({jmeno,postava = "TESTOVACI2",pocetKaret = 8,poce
                     style={{ transform: "scale(0.7)", transition: "transform 0.2s", marginTop:"-2em", marginBottom:"-2em", marginLeft:"-5em", marginRight:"-5em", minHeight:"4em", minWidth:"100px" }}
 
                 >
-                    <Cards cards={vylozeneKarty}  isRotated={false}  isInline={false}/>
+                    <Cards dataTestId={`opponent-${playerId}-in-play`} cards={vylozeneKarty}  isRotated={false}  isInline={false}/>
                 </div>
             </div>
     );

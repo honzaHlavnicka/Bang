@@ -58,18 +58,22 @@ export default function LoginPage() {
         }
 
         const autoconnect = sessionStorage.getItem("autoconnect");
-        if (autoconnect !== "" && autoconnect !== null && autoconnect !== undefined && autoconnect.indexOf(",") == 6) {
-            const [code,name] = autoconnect.split(",", 2);
-            setJmeno(name);
-            setGameCode(code);
-            setOpenCard("pripojeni");
-            connectToGame(code, name);
-            sessionStorage.removeItem("autoconnect");
-            return;
+        if (autoconnect) {
+            const commaIdx = autoconnect.indexOf(",");
+            if (commaIdx === 6) {
+                const code = autoconnect.slice(0, commaIdx);
+                const name = autoconnect.slice(commaIdx + 1);
+                setJmeno(name);
+                setGameCode(code);
+                setOpenCard("pripojeni");
+                connectToGame(code, name);
+                sessionStorage.removeItem("autoconnect");
+                return;
+            }
         }
     }, [connectToGame, returnToGame, isConnected]);
 
-    // Předvyplnění výběru hry podle parametru ?game=
+    // Předvyplnění výběru hry podle parametru ?game= a srovnání výchozího ID s dostupnými hrami
     useEffect(() => {
         if (!gameState.gameTypesAvailable || gameState.gameTypesAvailable.length === 0) return;
 
@@ -93,8 +97,15 @@ export default function LoginPage() {
                 setIdTypuHry(matchedGame.id);
                 setOpenCard("vytvoreni");
                 setH1Title(matchedGame.name);
+                return;
             }
         }
+
+        setIdTypuHry((prev) => {
+            if (prev === -1) return prev;
+            const exists = gameState.gameTypesAvailable?.some(gt => gt.id === prev);
+            return exists ? prev : gameState.gameTypesAvailable![0].id;
+        });
     }, [gameState.gameTypesAvailable]);
 
     // Klávesové zkratky pro přepínání karet (Z, P, V)

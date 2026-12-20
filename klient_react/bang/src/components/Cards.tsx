@@ -11,14 +11,16 @@ export default function Cards({
     onClickCard,
     isAnimated = true,
     size = "NORMAL",
+    dataTestId,
 }: {
     isRotated?: boolean,
     isAnimated?: boolean,
     isDragable?: boolean,
     cards: Array<CardType>,
     size?: CardSizeType,
-    isInline?: boolean
-    onClickCard?: { (e: React.MouseEvent<HTMLDivElement>): void }
+    isInline?: boolean,
+    onClickCard?: { (e: React.MouseEvent<HTMLDivElement>): void },
+    dataTestId?: string,
 },
 
 ) {
@@ -26,13 +28,16 @@ export default function Cards({
         return;
     }
     return (
-        <div style={{
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            flexShrink: 0,
-            marginLeft: isInline ? "5em" : "0"
-        }}>
+        <div
+            data-testid={dataTestId}
+            style={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                flexShrink: 0,
+                marginLeft: isInline ? "5em" : "0"
+            }}
+        >
             {isDragable ? (
                 <>
                     {cards.map(card => (

@@ -6,6 +6,7 @@ export default function Fire() {
     return (
         <div
             ref={setNodeRef}
+            data-testid="fire-dropzone"
             style={{
                 maxWidth: "clamp(3.5em, 15vw, 10em)",
                 maxHeight: "clamp(3.5em, 15vw, 10em)",

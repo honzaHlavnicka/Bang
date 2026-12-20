@@ -284,4 +284,48 @@ describe('GameConfigSettings Component', () => {
     expect(screen.getByText('Červená sedma bere 4')).toBeInTheDocument();
     expect(screen.getByText('Speciální pravidlo pro červenou sedmu')).toBeInTheDocument();
   });
+
+  it('podporuje typ MULTI_SELECT pro správce i režim pouze pro čtení', () => {
+    const mockSetValue = vi.fn();
+    const multiSchema: GameConfigSchema = {
+      sekce: [
+        {
+          id: 'rozsireni',
+          nazev: 'Rozšíření',
+          polozky: [
+            {
+              id: 'balicky',
+              typ: 'MULTI_SELECT',
+              nazev: 'Aktivní balíčky',
+              vychoziHodnota: ['ZAKLAD'],
+              moznosti: [
+                { hodnota: 'ZAKLAD', nazev: 'Základní' },
+                { hodnota: 'DODGE', nazev: 'Dodge City' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    vi.spyOn(GameContextModule, 'useGame').mockReturnValue({
+      gameState: {
+        ...GameContextModule.gameStateDefault,
+        isAdmin: true,
+        gameConfigSchema: multiSchema,
+        gameConfigValues: { balicky: ['ZAKLAD'] },
+      },
+      setGameConfigValue: mockSetValue,
+    } as unknown as ReturnType<typeof GameContextModule.useGame>);
+
+    render(<GameConfigSettings />);
+
+    const zakladCheckbox = screen.getByTestId('config-input-balicky-ZAKLAD') as HTMLInputElement;
+    const dodgeCheckbox = screen.getByTestId('config-input-balicky-DODGE') as HTMLInputElement;
+    expect(zakladCheckbox.checked).toBe(true);
+    expect(dodgeCheckbox.checked).toBe(false);
+
+    fireEvent.click(dodgeCheckbox);
+    expect(mockSetValue).toHaveBeenCalledWith('balicky', ['ZAKLAD', 'DODGE']);
+  });
 });

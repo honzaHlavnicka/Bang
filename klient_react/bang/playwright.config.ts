@@ -1,19 +1,40 @@
-import { defineConfig, devices } from '@playwright/test';
+import fs from 'fs';
+import { chromium, defineConfig, devices } from '@playwright/test';
+
+const bundledChromiumExists = fs.existsSync(chromium.executablePath());
+const systemChromePath = [
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+].find((p) => fs.existsSync(p));
+
+const E2E_SERVER_PORT = process.env.E2E_SERVER_PORT || '22207';
+const E2E_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'heslo123';
+const SLOW_MO = Number(process.env.SLOW_MO || '0') || 0;
 
 /**
- * Konfigurace Playwright pro testování Bang klienta s běžícím backendem.
+ * Konfigurace Playwright pro full-stack E2E testování Bang klienta proti živému Java serveru.
  */
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30000,
+  timeout: 90000,
+  expect: {
+    timeout: 15000,
+  },
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',
+    launchOptions: {
+      ...(!bundledChromiumExists && systemChromePath
+        ? { executablePath: systemChromePath }
+        : {}),
+      ...(SLOW_MO > 0 ? { slowMo: SLOW_MO } : {}),
+    },
   },
   projects: [
     {
@@ -21,11 +42,35 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'java -jar server/target/server-1.0-SNAPSHOT.jar & npm --prefix klient_react/bang run dev -- --port 5173',
-    url: 'http://localhost:5173',
-    cwd: '../../',
-    reuseExistingServer: !process.env.CI,
-    timeout: 30000,
-  },
+  webServer: [
+    {
+      command: 'java -jar server/target/server-1.0-SNAPSHOT.jar',
+      port: Number(E2E_SERVER_PORT),
+      cwd: '../../',
+      env: {
+        ...process.env,
+        SERVER_PORT: E2E_SERVER_PORT,
+        ADMIN_PASSWORD: E2E_ADMIN_PASSWORD,
+        POSTHOG_DISABLED: 'true',
+      },
+      reuseExistingServer: !process.env.CI,
+      timeout: 30000,
+    },
+    {
+      command: 'npm run dev -- --port 5173 --strictPort',
+      url: 'http://localhost:5173',
+      cwd: '.',
+      env: {
+        ...process.env,
+        VITE_SERVER_PORT: E2E_SERVER_PORT,
+        VITE_DEBUG: 'true',
+        VITE_PUBLIC_POSTHOG_TOKEN: '',
+        VITE_PUBLIC_POSTHOG_HOST: '',
+        VITE_WORLDQUIZ_AD_ACTIVE: 'false',
+        VITE_POSTHOG_RATING_SURVEY_SHOW: 'false',
+      },
+      reuseExistingServer: !process.env.CI,
+      timeout: 30000,
+    },
+  ],
 });

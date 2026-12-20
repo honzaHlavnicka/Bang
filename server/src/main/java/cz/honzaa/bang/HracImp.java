@@ -546,6 +546,7 @@ public class HracImp implements cz.honzaa.bang.sdk.Hrac{
                                     }
                                 }
                                 hra.getKomunikator().posliVylozeniKarty(this, predKoho, karta);
+                                hra.getKomunikator().posliZmenuPoctuKaret(this);
                                 return;
                             }else{
                                 hra.getKomunikator().posliChybu(this, Chyba.KARTU_NEJDE_VYLOZIT);

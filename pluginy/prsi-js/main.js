@@ -183,7 +183,7 @@ const PravidlaPluginu = {
             hra.getSpravceTahu().dalsiHracSUpozornenim();
         }
 
-        if (kym.getKarty().isEmpty()) {
+        if (kym.getKarty().length === 0) {
             const hracId = kym.getId();
             if (!poradiVyher.some((h) => h.getId() === hracId)) {
                 poradiVyher.push(kym);

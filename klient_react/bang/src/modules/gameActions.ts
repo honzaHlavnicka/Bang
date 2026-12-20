@@ -47,6 +47,42 @@ export function translateServerText(text: string): string {
 }
 
 
+const WS_OPEN = typeof WebSocket !== "undefined" ? WebSocket.OPEN : 1;
+
+function isSocketOpen(ws: WebSocket | null | undefined): ws is WebSocket {
+    return ws != null && ws.readyState === WS_OPEN;
+}
+
+function parseSafeInt(value: string | undefined): number | null {
+    if (value == null) return null;
+    const trimmed = value.trim();
+    if (trimmed === "") return null;
+    const parsed = Number.parseInt(trimmed, 10);
+    return Number.isNaN(parsed) ? null : parsed;
+}
+
+export function resetGameState(
+    prev: GameStateType,
+    overrides: Partial<GameStateType> = {}
+): GameStateType {
+    return {
+        ...gameStateDefault,
+        startedConection: prev.startedConection,
+        gameTypesAvailable: prev.gameTypesAvailable,
+        isTokenValid: prev.isTokenValid,
+        ...overrides,
+    };
+}
+
+const pendingJoinNames = new WeakMap<WebSocket, string>();
+const pendingRejoinSockets = new WeakSet<WebSocket>();
+
+export function markPendingRejoin(ws: WebSocket | null) {
+    if (ws) {
+        pendingRejoinSockets.add(ws);
+    }
+}
+
 // Helper types for server payloads
 type ServerPlayer = {
     jmeno: string;
@@ -71,9 +107,10 @@ export function handleGameMessage(
     setGameState: (updater: (prev: GameStateType) => GameStateType) => void,
     stateRef: RefObject<GameStateType>,
     openDialog: (dialog: DialogState) => void,
-    socket:WebSocket | null,
+    socket: WebSocket | null,
     notify: (text: string) => void,
-    onOtherTabConnected?: () => void
+    onOtherTabConnected?: () => void,
+    socketRef?: RefObject<WebSocket | null>
 ) {
     console.log("%c" + event.data, "color: green");
 
@@ -130,10 +167,7 @@ export function handleGameMessage(
                 setGameState(prev => ({
                     ...prev,
                     gameConfigSchema: schema,
-                    gameConfigValues: {
-                        ...initialValues,
-                        ...(prev.gameConfigValues || {})
-                    }
+                    gameConfigValues: initialValues
                 }));
             } catch (error) {
                 console.error("Chyba při zpracování konfiguraceSchema ze serveru:", error, payload);
@@ -165,10 +199,11 @@ export function handleGameMessage(
             console.error("Chyba ze serveru: " + payload);
             try {
                 const json = JSON.parse(payload) as { error: string, kod?: number };
-                const translatedError = translateServerText(json.error);
-                posthog.capture('server_error_received', { error_message: translatedError, error_code: json.kod, raw_error: json.error });
+                const rawError = typeof json.error === "string" ? json.error : "";
+                const translatedError = translateServerText(rawError);
+                posthog.capture('server_error_received', { error_message: translatedError, error_code: json.kod, raw_error: rawError });
 
-                if (json.kod === 22 || json.error === "$error.pripojen_v_jine_zalozce") {
+                if (json.kod === 22 || rawError === "$error.pripojen_v_jine_zalozce") {
                     if (onOtherTabConnected) {
                         onOtherTabConnected();
                     } else if (openDialog) {
@@ -189,14 +224,49 @@ export function handleGameMessage(
 
                 toast.error(translatedError);
 
-                if (json.kod === 19) {
+                const isInvalidTokenError =
+                    json.kod === 19 ||
+                    rawError.includes("hráč v této hře nenalezen") ||
+                    rawError.includes("neplatný token") ||
+                    rawError.includes("Hra do které se snažíš připojit neexistuje");
+
+                if (isInvalidTokenError) {
                     sessionStorage.removeItem("gameToken");
                     localStorage.removeItem("gameToken");
                 }
 
-                if(json.kod === 5 || json.kod === 19 || json.error.includes("Hra neexistuje") || json.error.includes("hra už byla zahájena")){ // opraveno
-                    //Hra neexistuje nebo byl hráč vyhozen
-                    setGameState(prev => ({ ...prev, inGame: false, gameCode: null }) );
+                const shouldAlwaysLeaveGame =
+                    json.kod === 5 ||
+                    json.kod === 19 ||
+                    rawError.includes("Hra neexistuje") ||
+                    rawError.includes("Hra do které se snažíš připojit neexistuje") ||
+                    rawError.includes("$error.hra_neexistuje") ||
+                    rawError.includes("hráč v této hře nenalezen") ||
+                    rawError.includes("neplatný token");
+
+                const shouldLeaveIfNotJoined =
+                    json.kod === 18 ||
+                    json.kod === 20 ||
+                    rawError.includes("hra už byla zahájena") ||
+                    rawError.includes("$error.hra_uz_zahajena") ||
+                    rawError.includes("server je plný") ||
+                    rawError.includes("$error.plny_server");
+
+                if (shouldAlwaysLeaveGame || shouldLeaveIfNotJoined) {
+                    if (socket) {
+                        pendingJoinNames.delete(socket);
+                        pendingRejoinSockets.delete(socket);
+                    }
+                    setGameState(prev => {
+                        if (!shouldAlwaysLeaveGame && (prev.gameStarted || prev.playerId != null)) {
+                            return prev;
+                        }
+                        return resetGameState(prev, {
+                            inGame: false,
+                            gameCode: null,
+                            isTokenValid: isInvalidTokenError ? false : prev.isTokenValid,
+                        });
+                    });
                 }
 
             } catch {
@@ -209,7 +279,7 @@ export function handleGameMessage(
         case "novaHra": {
             posthog.capture('game_created_success', { game_code: payload });
             setGameState(prev => ({ ...prev, inGame: true, gameCode: payload }));
-            if (socket && socket.readyState === WebSocket.OPEN) {
+            if (isSocketOpen(socket)) {
                 socket.send("nactiPreklady:" + (i18n.language || "cs"));
             }
             break;
@@ -228,8 +298,8 @@ export function handleGameMessage(
             break;
         }
         case "maxBotu": {
-            const max = parseInt(payload.trim(), 10);
-            if (!isNaN(max)) {
+            const max = parseSafeInt(payload);
+            if (max !== null) {
                 setGameState(prev => ({ ...prev, maxBots: max }));
             }
             break;
@@ -237,7 +307,16 @@ export function handleGameMessage(
         case "pripojenKeHre": {
             posthog.capture('game_joined_success');
             setGameState(prev => ({ ...prev, inGame: true }));
-            if (socket && socket.readyState === WebSocket.OPEN) {
+            if (socket && pendingRejoinSockets.has(socket)) {
+                pendingRejoinSockets.delete(socket);
+                toast.success(t("Znovupřipojeno ke hře"));
+            }
+            if (isSocketOpen(socket)) {
+                const pendingName = pendingJoinNames.get(socket);
+                if (pendingName !== undefined) {
+                    pendingJoinNames.delete(socket);
+                    socket.send("noveJmeno:" + pendingName);
+                }
                 socket.send("nactiPreklady:" + (i18n.language || "cs"));
             }
             break;
@@ -261,7 +340,7 @@ export function handleGameMessage(
                 setGameState(prev => {
                     const mappedPlayers: Player[] = json.map((player) => {
                         const existingPlayer = prev.players?.find(p => p.id === player.id);
-                        
+
                         let inPlayCards: CardType[] = [];
                         if (player.vylozeneKarty && Array.isArray(player.vylozeneKarty)) {
                             inPlayCards = player.vylozeneKarty.map(k => ({
@@ -281,8 +360,10 @@ export function handleGameMessage(
                             role: player.role ?? existingPlayer?.role,
                             health: player.zivoty,
                             cardsInHand: player.pocetKaret ?? 0,
-                            character: player.postava ?? existingPlayer?.character ?? "",
-                            isCurrentTurn: existingPlayer ? existingPlayer.isCurrentTurn : (prev.turnPlayerId === player.id),
+                            character: player.postava || existingPlayer?.character || "",
+                            isCurrentTurn: prev.turnPlayerId != null
+                                ? prev.turnPlayerId === player.id
+                                : (existingPlayer?.isCurrentTurn ?? false),
                             inPlayCards: inPlayCards,
                             isAdmin: player.isAdmin ?? false,
                             isOnline: player.isOnline ?? true,
@@ -295,8 +376,8 @@ export function handleGameMessage(
                         ...prev,
                         players: mappedPlayers,
                         isAdmin: myInfo ? (myInfo.isAdmin ?? false) : prev.isAdmin,
-                        character: myInfo ? (myInfo.character ?? prev.character) : prev.character,
-                        name: myInfo ? (myInfo.name ?? prev.name) : prev.name,
+                        character: myInfo ? (myInfo.character || prev.character) : prev.character,
+                        name: myInfo ? (myInfo.name || prev.name) : prev.name,
                         health: myInfo ? (myInfo.health ?? prev.health) : prev.health,
                         inPlayCards: (myInfo?.inPlayCards ?? prev.inPlayCards) ?? []
                     };
@@ -304,7 +385,7 @@ export function handleGameMessage(
                 console.log(json);
             } catch (error) {
                 console.error("Chyba při parsování.", error, payload);
-                toast.error(t('Chybná odpověď serveru.'));  
+                toast.error(t('Chybná odpověď serveru.'));
             }
             break;
         }
@@ -332,8 +413,10 @@ export function handleGameMessage(
                         role: json.role ?? existingPlayer?.role,
                         health: json.zivoty,
                         cardsInHand: json.pocetKaret ?? 0,
-                        character: json.postava ?? existingPlayer?.character ?? "",
-                        isCurrentTurn: existingPlayer ? existingPlayer.isCurrentTurn : (prev.turnPlayerId === json.id),
+                        character: json.postava || existingPlayer?.character || "",
+                        isCurrentTurn: prev.turnPlayerId != null
+                            ? prev.turnPlayerId === json.id
+                            : (existingPlayer?.isCurrentTurn ?? false),
                         inPlayCards: inPlayCards,
                         isAdmin: json.isAdmin ?? false,
                         isOnline: json.isOnline ?? true,
@@ -349,9 +432,10 @@ export function handleGameMessage(
                         ...prev,
                         players: updatedPlayers,
                         isAdmin: isMe ? (json.isAdmin ?? false) : prev.isAdmin,
-                        character: isMe ? (json.postava ?? prev.character) : prev.character,
-                        name: isMe ? (json.jmeno ?? prev.name) : prev.name,
-                        health: isMe ? (json.zivoty ?? prev.health) : prev.health
+                        character: isMe ? (newPlayer.character || prev.character) : prev.character,
+                        name: isMe ? (json.jmeno || prev.name) : prev.name,
+                        health: isMe ? (json.zivoty ?? prev.health) : prev.health,
+                        inPlayCards: isMe && Array.isArray(json.vylozeneKarty) ? inPlayCards : prev.inPlayCards
                     };
                 });
                 console.log("nový hráč", json);
@@ -361,7 +445,8 @@ export function handleGameMessage(
             break;
         }
         case "pripojeniHrace": {
-            const playerId = Number(payload);
+            const playerId = parseSafeInt(payload);
+            if (playerId === null) break;
             setGameState(prev => ({
                 ...prev,
                 players: prev.players
@@ -371,7 +456,8 @@ export function handleGameMessage(
             break;
         }
         case "odpojeniHrace": {
-            const playerId = Number(payload);
+            const playerId = parseSafeInt(payload);
+            if (playerId === null) break;
             setGameState(prev => ({
                 ...prev,
                 players: prev.players
@@ -385,24 +471,28 @@ export function handleGameMessage(
             break;
         }
         case "noveJmeno": {
-            const parts = payload.split(",");
-            const playerId = parts[0] ?? "";
-            const newName = parts[1] ?? "";
+            const commaIdx = payload.indexOf(",");
+            if (commaIdx === -1) break;
+            const playerId = payload.slice(0, commaIdx);
+            const newName = payload.slice(commaIdx + 1);
             console.log("zpracovávám noveJmeno", payload, playerId, newName);
+
+            const isUnnamed = (name: string) =>
+                name === t("nepojmenovaný hráč") ||
+                name === "nepojmenovaný hráč" ||
+                name.trim() === "";
+
+            const currentState = stateRef.current;
+            const isMeNow = String(currentState?.playerId ?? "") === playerId;
+            const existingPlayerNow = currentState?.players?.find(p => String(p.id) === playerId);
+
+            // Ukážeme toast, pokud se přejmenovává jiný hráč z nepojmenovaného na reálné jméno
+            if (!isMeNow && existingPlayerNow && isUnnamed(existingPlayerNow.name) && !isUnnamed(newName)) {
+                toast.success(t(`Připojil se hráč {{name}}!`, { name: newName }));
+            }
 
             setGameState(prev => {
                 const isMe = String(prev.playerId ?? "") === playerId;
-                const existingPlayer = prev.players?.find(p => String(p.id) === playerId);
-
-                // Ukážeme toast, pokud se přejmenovává jiný hráč z nepojmenovaného na reálné jméno
-                if (!isMe && existingPlayer && (
-                    existingPlayer.name === t("nepojmenovaný hráč") || 
-                    existingPlayer.name === "nepojmenovaný hráč" || 
-                    existingPlayer.name === ""
-                )) {
-                    toast.success(t(`Připojil se hráč {{name}}!`, {name: newName}));
-                }
-
                 const base = isMe ? { ...prev, name: newName } : { ...prev };
                 return {
                     ...base,
@@ -414,28 +504,37 @@ export function handleGameMessage(
             break;
         }
         case "setPostava": {
-            const parts = payload.split(",");
-            const playerId = parts[0] ?? "";
-            const character = parts[1] ?? "";
-            updatePlayerProperty(setGameState, playerId, "character", character);
+            const commaIdx = payload.indexOf(",");
+            if (commaIdx === -1) break;
+            const playerId = payload.slice(0, commaIdx);
+            const character = payload.slice(commaIdx + 1);
             setGameState(prev => {
-                if (String(prev.playerId ?? "") === playerId) {
-                    return { ...prev, character: character };
-                }
-                return prev;
+                const isMe = String(prev.playerId ?? "") === playerId;
+                return {
+                    ...prev,
+                    character: isMe ? character : prev.character,
+                    players: prev.players
+                        ? prev.players.map(p => String(p.id) === playerId ? { ...p, character } : p)
+                        : prev.players,
+                };
             });
             break;
         }
         case "noveIdHrace": {
-            const myId = parseInt(payload);
+            const myId = parseSafeInt(payload);
+            if (myId === null) break;
             setGameState(prev => {
-                // Najdi si svoje info v seznamu hráčů a zjisti isAdmin
+                // Najdi si svoje info v seznamu hráčů a synchronizuj dostupná pole
                 const myInfo = prev.players?.find(p => p.id === myId);
-                
-                return { 
-                    ...prev, 
+
+                return {
+                    ...prev,
                     playerId: myId,
-                    isAdmin: myInfo?.isAdmin ?? false
+                    isAdmin: myInfo ? (myInfo.isAdmin ?? false) : (prev.isAdmin ?? false),
+                    name: myInfo ? (myInfo.name || prev.name) : prev.name,
+                    character: myInfo ? (myInfo.character || prev.character) : prev.character,
+                    health: myInfo ? (myInfo.health ?? prev.health) : prev.health,
+                    inPlayCards: myInfo?.inPlayCards ? myInfo.inPlayCards : prev.inPlayCards,
                 };
             });
             break;
@@ -443,11 +542,20 @@ export function handleGameMessage(
         case "novaKarta": {
             try {
                 const json = JSON.parse(payload) as ServerCard;
-                const card = { image: json.obrazek, id: json.id, name: json.jmeno, isPlayable: json.hratelna, isPutInPlayable: json.vylozitelna };
-                setGameState(prev => ({
-                    ...prev,
-                    handCards: prev.handCards ? [...prev.handCards, card] : [card]
-                }));
+                const card: CardType = { image: json.obrazek, id: json.id, name: json.jmeno, isPlayable: json.hratelna, isPutInPlayable: json.vylozitelna };
+                setGameState(prev => {
+                    const existing = prev.handCards ?? [];
+                    const idx = existing.findIndex(c => c.id === card.id);
+                    if (idx >= 0) {
+                        const updated = [...existing];
+                        updated[idx] = card;
+                        return { ...prev, handCards: updated };
+                    }
+                    return {
+                        ...prev,
+                        handCards: [...existing, card]
+                    };
+                });
             } catch (error) {
                 console.error(t("Chybná odpověď serveru."), error, payload);
             }
@@ -460,7 +568,8 @@ export function handleGameMessage(
         case "zmenaPoctuKaret": {
             const parts = payload.split(",");
             const playerId = parts[0] ?? "";
-            const newCardCount = parseInt(parts[1] ?? "0");
+            const newCardCount = parseSafeInt(parts[1]);
+            if (playerId === "" || newCardCount === null) break;
             updatePlayerProperty(setGameState, playerId, "cardsInHand", newCardCount);
             break;
         }
@@ -495,28 +604,31 @@ export function handleGameMessage(
         case "novyPocetKaret": {
             const parts = payload.split(",");
             const playerId = parts[0] ?? "";
-            const newCardCount = parseInt(parts[1] ?? "0");
+            const newCardCount = parseSafeInt(parts[1]);
+            if (playerId === "" || newCardCount === null) break;
             updatePlayerProperty(setGameState, playerId, "cardsInHand", newCardCount);
             break;
         }
-        case "odehrat": 
-            zbaveniSeKarty("discard", payload,stateRef,setGameState);
-           break;
+        case "odehrat":
+            zbaveniSeKarty("discard", payload, stateRef, setGameState);
+            break;
         case "spalit":
-            zbaveniSeKarty("fire", payload,stateRef,setGameState);
-            break;        
+            zbaveniSeKarty("fire", payload, stateRef, setGameState);
+            break;
         case "spalenaVylozena":
             //payload: cardId,playerId
             setGameState(prev => {
                 const parts = payload.split(",");
-                const cardId = parseInt(parts[0] ?? "");
+                const cardId = parseSafeInt(parts[0]);
                 const playerId = parts[1] ?? "";
+                if (cardId === null || playerId === "") return prev;
                 const isMe = String(prev.playerId ?? "") === playerId;
 
                 let cardImage: string | undefined;
                 if (isMe) {
                     cardImage = prev.inPlayCards?.find(c => c.id === cardId)?.image;
-                } else {
+                }
+                if (!cardImage) {
                     const targetPlayer = prev.players?.find(p => String(p.id) === playerId);
                     cardImage = targetPlayer?.inPlayCards?.find(c => c.id === cardId)?.image;
                 }
@@ -541,26 +653,49 @@ export function handleGameMessage(
 
             break;
         case "stavHry": {
-            // Payload obsahuje text, který se má zobrazit v centru obrazovky
-            setGameState(prev => ({ ...prev, gameStateMessege: translateServerText(payload) }));
+            // Payload obsahuje text (nebo $klíč), který se přeloží při vykreslení v CentralPanel
+            setGameState(prev => ({ ...prev, gameStateMessege: payload }));
             break;
         }
         case "tvujTahZacal": {
-            setGameState(prev => ({ ...prev, turnPlayerId: prev.playerId ?? null }));
+            setGameState(prev => ({
+                ...prev,
+                turnPlayerId: prev.playerId ?? null,
+                players: prev.players
+                    ? prev.players.map((p) => ({
+                        ...p,
+                        isCurrentTurn: prev.playerId != null && p.id === prev.playerId,
+                    }))
+                    : prev.players,
+            }));
             toast.success(t('Tvůj tah začal!'));
             notify(t('Tvůj tah začal!'));
             break;
         }
         case "tahZacal": {
-            const playerId = payload;
+            const parsedPlayerId = parseSafeInt(payload);
+            if (parsedPlayerId === null) break;
             setGameState(prev => ({
                 ...prev,
-                turnPlayerId: parseInt(playerId),
+                turnPlayerId: parsedPlayerId,
                 players: prev.players
                     ? prev.players.map((p) => ({
                         ...p,
-                        isCurrentTurn: String(p.id) === String(playerId),
+                        isCurrentTurn: p.id === parsedPlayerId,
                     }))
+                    : prev.players,
+            }));
+            break;
+        }
+        case "hracSkoncil": {
+            const finishedPlayerId = parseSafeInt(payload);
+            if (finishedPlayerId === null) break;
+            setGameState(prev => ({
+                ...prev,
+                players: prev.players
+                    ? prev.players.map((p) =>
+                        p.id === finishedPlayerId ? { ...p, isCurrentTurn: false } : p
+                    )
                     : prev.players,
             }));
             break;
@@ -576,24 +711,26 @@ export function handleGameMessage(
         }
         case "vyberAkci": {
             try {
-                const json = JSON.parse(payload) as {id:number,akce:{ id: number; nazev: string }[], nadpis?: string, notClosable?: boolean}; 
-                const actions = json.akce.map(a=>({id:a.id,name:translateServerText(a.nazev)}));
+                const json = JSON.parse(payload) as { id: number, akce: { id: number; nazev: string }[], nadpis?: string, notClosable?: boolean };
+                const actions = json.akce.map(a => ({ id: a.id, name: translateServerText(a.nazev) }));
                 const notClosable = json.notClosable ?? true;
                 const heading = json.nadpis ? translateServerText(json.nadpis) : t("Vyber akci kterou chceš provést.");
-                openDialog({type:"CONFIRM_ACTION", data:{actions},dialogHeader:heading,notClosable,callback:(selectedAction:number)=>{
-                    console.log(t("vybraná akce"),selectedAction);
-                    if(stateRef.current?.playerId == null){
-                        toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
-                        return;
+                openDialog({
+                    type: "CONFIRM_ACTION", data: { actions }, dialogHeader: heading, notClosable, callback: (selectedAction: number) => {
+                        console.log(t("vybraná akce"), selectedAction);
+                        if (stateRef.current?.playerId == null) {
+                            toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
+                            return;
+                        }
+                        const activeSocket = socketRef?.current ?? socket;
+                        if (!isSocketOpen(activeSocket)) {
+                            toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
+                            return;
+                        }
+                        activeSocket.send(`dialog:${json.id},${selectedAction}`);
                     }
-                    if(socket == null){
-                        toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
-                        return;
-                    }
-                    socket.send(`dialog:${json.id},${selectedAction}`);
-                    
-                }});
-            }catch (error) {
+                });
+            } catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
             }
@@ -601,26 +738,28 @@ export function handleGameMessage(
         }
         case "vyberHrace": {
             try {
-                const json = JSON.parse(payload) as {id:number,hraci:number[], nadpis?:string, min?:number, max?:number, notClosable?: boolean}; 
+                const json = JSON.parse(payload) as { id: number, hraci: number[], nadpis?: string, min?: number, max?: number, notClosable?: boolean };
                 const heading = json.nadpis ? translateServerText(json.nadpis) : t("Vyber hráče");
                 const min = json.min ?? 1;
                 const max = json.max ?? 1;
                 const notClosable = json.notClosable ?? true;
-                const players = (stateRef.current?.players ?? []).filter(p=>json.hraci.includes(p.id)).map(p=>({id:p.id,name:p.name}));
-                openDialog({type:"SELECT_PLAYER", data:{players,min,max},dialogHeader:heading,notClosable,callback:(selectedPlayers:number[])=>{
-                    console.log("vybraní hráči:",selectedPlayers);
-                    if(stateRef.current?.playerId == null){
-                        toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
-                        return;
+                const players = (stateRef.current?.players ?? []).filter(p => json.hraci.includes(p.id)).map(p => ({ id: p.id, name: p.name }));
+                openDialog({
+                    type: "SELECT_PLAYER", data: { players, min, max }, dialogHeader: heading, notClosable, callback: (selectedPlayers: number[]) => {
+                        console.log("vybraní hráči:", selectedPlayers);
+                        if (stateRef.current?.playerId == null) {
+                            toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
+                            return;
+                        }
+                        const activeSocket = socketRef?.current ?? socket;
+                        if (!isSocketOpen(activeSocket)) {
+                            toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
+                            return;
+                        }
+                        activeSocket.send(`dialog:${json.id},${selectedPlayers.join(",")}`);
                     }
-                    if(socket == null){
-                        toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
-                        return;
-                    }
-                    socket.send(`dialog:${json.id},${selectedPlayers.join(",")}`);
-                    
-                }});
-            }catch (error) {
+                });
+            } catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
             }
@@ -628,59 +767,62 @@ export function handleGameMessage(
         }
         case "vyberKartu": {
             try {
-                const json = JSON.parse(payload) as {id:(string | number),karty:ServerCard[], nadpis?:string, min?:number, max?:number, notClosable?: boolean}; 
+                const json = JSON.parse(payload) as { id: (string | number), karty: ServerCard[], nadpis?: string, min?: number, max?: number, notClosable?: boolean };
                 const heading = json.nadpis ? translateServerText(json.nadpis) : t("Vyber kartu");
                 const min = json.min ?? 1;
                 const max = json.max ?? 1;
                 const notClosable = json.notClosable ?? true;
-                const cards = json.karty.map(k=>({image:k.obrazek,id:k.id,name:translateServerText(k.jmeno),isPlayable:k.hratelna,isPutInPlayable:k.vylozitelna}));
-                openDialog({type:"SELECT_CARD", data:{cards,min,max},dialogHeader:heading,notClosable,callback:(selectedCards:number[])=>{ 
-                    console.log("vybrané karty:",selectedCards);
-                    if(stateRef.current?.playerId == null){
-                        toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
-                        return;
+                const cards = json.karty.map(k => ({ image: k.obrazek, id: k.id, name: translateServerText(k.jmeno), isPlayable: k.hratelna, isPutInPlayable: k.vylozitelna }));
+                openDialog({
+                    type: "SELECT_CARD", data: { cards, min, max }, dialogHeader: heading, notClosable, callback: (selectedCards: number[]) => {
+                        console.log("vybrané karty:", selectedCards);
+                        if (stateRef.current?.playerId == null) {
+                            toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
+                            return;
+                        }
+                        const activeSocket = socketRef?.current ?? socket;
+                        if (!isSocketOpen(activeSocket)) {
+                            toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
+                            return;
+                        }
+                        activeSocket.send(`dialog:${json.id},${selectedCards.join(",")}`);
                     }
-                    if(socket == null){
-                        toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
-                        return;
-                    }
-                    socket.send(`dialog:${json.id},${selectedCards.join(",")}`);
-                }});
-            }catch (error) {
+                });
+            } catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
             }
             break;
         }
-        case "vyhral":{  // Jeden ze 2 způsobů jak to oznámit
+        case "vyhral": {  // Jeden ze 2 způsobů jak to oznámit
             const winnerId = payload;
             posthog.capture('game_won', { winner_id: winnerId });
             const state = stateRef.current;
-            if(state == null){
+            if (state == null) {
                 toast.error(t("Někdo vyhrál, neví se kdo."));
                 return;
             }
-            const winner = state.players?.find((p)=>String(p.id) === String(winnerId));
-            if(winner == null){
+            const winner = state.players?.find((p) => String(p.id) === String(winnerId));
+            if (winner == null) {
                 toast.error(t("Někdo vyhrál, neví se kdo."));
                 return;
             }
-            openDialog({type:"INFO", data:{header:t("Konec hry"),message:t(`Hru vyhrál hráč . Gratuluji!`, {winner:winner.name})}, dialogHeader:t("Konec hry"),notClosable:false });
+            openDialog({ type: "INFO", data: { header: t("Konec hry"), message: t(`Hru vyhrál hráč . Gratuluji!`, { winner: winner.name }) }, dialogHeader: t("Konec hry"), notClosable: false });
             break;
         }
         case "welcome": {
             //toto by měl přijít jako první po připojení
-            if(socket != null){
-                stateRef.current.startedConection = true;
+            setGameState(prev => ({ ...prev, startedConection: true }));
+            if (isSocketOpen(socket)) {
                 socket.send("infoHer");
             }
             break;
         }
         case "infoHer": {
             try {
-                const json = JSON.parse(payload) as {verze:string,hry:{jmeno:string,id:number,popis:string,url:string,podporujeBoty?:boolean}[]};
-                setGameState(prev=>({...prev, gameTypesAvailable: json.hry.map(h=>({id:h.id,name:h.jmeno,description:h.popis,url:h.url,supportsBots:Boolean(h.podporujeBoty)}))}));
-            }catch (error) {
+                const json = JSON.parse(payload) as { verze: string, hry: { jmeno: string, id: number, popis: string, url: string, podporujeBoty?: boolean }[] };
+                setGameState(prev => ({ ...prev, gameTypesAvailable: json.hry.map(h => ({ id: h.id, name: h.jmeno, description: h.popis, url: h.url, supportsBots: Boolean(h.podporujeBoty) })) }));
+            } catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
             }
@@ -688,13 +830,25 @@ export function handleGameMessage(
         }
         case "pocetZivotu": {
             const parts = payload.split(",");
-            const playerId = parts[0] ?? "";
-            const newHealth = parseInt(parts[1] ?? "0");
-            if(parseInt(playerId) === stateRef.current?.playerId){
-                setGameState(prev=>({...prev, health:newHealth}));
-                toast(t(`Máš nyní životů`, {count:newHealth}),{icon:"❤️"});
-            }else{
-                updatePlayerProperty(setGameState, playerId, "health", newHealth);
+            const parsedPlayerId = parseSafeInt(parts[0]);
+            const newHealth = parseSafeInt(parts[1]);
+            if (parsedPlayerId === null || newHealth === null) {
+                break;
+            }
+            const isMeNow = stateRef.current?.playerId === parsedPlayerId;
+            setGameState(prev => {
+                const isMe = prev.playerId === parsedPlayerId;
+                const updatedPlayers = prev.players
+                    ? prev.players.map(p => p.id === parsedPlayerId ? { ...p, health: newHealth } : p)
+                    : prev.players;
+                return {
+                    ...prev,
+                    health: isMe ? newHealth : prev.health,
+                    players: updatedPlayers,
+                };
+            });
+            if (isMeNow) {
+                toast(t(`Máš nyní životů`, { count: newHealth }), { icon: "❤️" });
             }
             break;
         }
@@ -709,9 +863,15 @@ export function handleGameMessage(
                 break;
             }
 
-            const kym = Number(payload.slice(0, firstComma));
-            const predKoho = Number(payload.slice(firstComma + 1, secondComma));
+            const kym = parseSafeInt(payload.slice(0, firstComma));
+            const predKoho = parseSafeInt(payload.slice(firstComma + 1, secondComma));
             const jsonStr = payload.slice(secondComma + 1).trim();
+
+            if (kym === null || predKoho === null) {
+                console.error("vylozeni: neplatná ID hráčů", payload);
+                toast.error(t("Chybná odpověď serveru."));
+                break;
+            }
 
             let co: ServerCard;
             try {
@@ -723,7 +883,7 @@ export function handleGameMessage(
             }
 
             console.log("zpracovávám vylozeni", payload, { kym, predKoho, co });
-            const card: CardType = { id: co.id, image: co.obrazek , name:co.jmeno, isPlayable: co.hratelna, isPutInPlayable: co.vylozitelna };
+            const card: CardType = { id: co.id, image: co.obrazek, name: co.jmeno, isPlayable: co.hratelna, isPutInPlayable: co.vylozitelna };
 
             setGameState((prev) => {
                 const nextState = { ...prev };
@@ -765,11 +925,11 @@ export function handleGameMessage(
 
             break;
         }
-        case "povoleneUI":{
+        case "povoleneUI": {
             try {
                 const json = JSON.parse(payload) as string[];
-                setGameState(prev=>({...prev, allowedUIElements: json}));
-            }catch (error) {
+                setGameState(prev => ({ ...prev, allowedUIElements: json }));
+            } catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
             }
@@ -780,21 +940,21 @@ export function handleGameMessage(
             setGameState(prev => ({ ...prev, isTokenValid: isValid }));
             break;
         }
-        case "rychleOznameni":{
+        case "rychleOznameni": {
             notify(translateServerText(payload));
             break;
         }
-        case "vysledkyHry":{
-            try{
+        case "vysledkyHry": {
+            try {
                 const json = JSON.parse(payload) as number[][];
-                setGameState(prev=>({...prev, winningPlaces: json}));
-            }catch(error){
+                setGameState(prev => ({ ...prev, winningPlaces: json }));
+            } catch (error) {
                 console.error("Chyba při parsování vysledkyHry", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
             }
             break;
         }
-        case "konecHry":{
+        case "konecHry": {
             if (!stateRef.current?.gameEnded) {
                 posthog.capture('game_ended');
                 if (stateRef.current?.isAdmin) {
@@ -806,7 +966,7 @@ export function handleGameMessage(
                     });
                 }
             }
-            setGameState(prev=>({...prev, gameEnded:true}));
+            setGameState(prev => ({ ...prev, gameEnded: true }));
             ['cs', 'en', i18n.language].filter(Boolean).forEach(lng => {
                 i18n.removeResourceBundle(lng, 'plugin');
             });
@@ -814,18 +974,18 @@ export function handleGameMessage(
         }
         case "noveUI": {
             try {
-                const json = JSON.parse(payload) as {id: number, text: string, disabled: boolean};
-                const translatedText = translateServerText(json.text);
+                const json = JSON.parse(payload) as { id: number, text: string, disabled: boolean };
+                // Ukládáme původní text (včetně případného $klíče), překlad probíhá při vykreslení v CentralPanel
                 setGameState(prev => {
                     const existingIndex = prev.customUIButtons.findIndex(btn => btn.id === json.id);
                     if (existingIndex >= 0) {
                         // Aktualizace existujícího tlačítka
                         const updated = [...prev.customUIButtons];
-                        updated[existingIndex] = { id: json.id, text: translatedText, disabled: json.disabled };
+                        updated[existingIndex] = { id: json.id, text: json.text, disabled: json.disabled };
                         return { ...prev, customUIButtons: updated };
                     } else {
                         // Přidání nového tlačítka
-                        return { ...prev, customUIButtons: [...prev.customUIButtons, { id: json.id, text: translatedText, disabled: json.disabled }] };
+                        return { ...prev, customUIButtons: [...prev.customUIButtons, { id: json.id, text: json.text, disabled: json.disabled }] };
                     }
                 });
             } catch (error) {
@@ -835,38 +995,41 @@ export function handleGameMessage(
             break;
         }
         case "odebratUI": {
-            try {
-                const uiId = parseInt(payload);
-                setGameState(prev => ({
-                    ...prev,
-                    customUIButtons: prev.customUIButtons.filter(btn => btn.id !== uiId)
-                }));
-            } catch (error) {
-                console.error("chyba při parsování odebratUI", error, payload);
+            const uiId = parseSafeInt(payload);
+            if (uiId === null) {
+                console.error("chyba při parsování odebratUI", payload);
                 toast.error(t('Chybná odpověď serveru.'));
+                break;
             }
+            setGameState(prev => ({
+                ...prev,
+                customUIButtons: prev.customUIButtons.filter(btn => btn.id !== uiId)
+            }));
             break;
         }
         case "vyberText": {
             try {
-                const json = JSON.parse(payload) as {id:number, title?:string, placeholder?:string, buttonText?:string, notClosable?: boolean};
+                const json = JSON.parse(payload) as { id: number, title?: string, placeholder?: string, buttonText?: string, notClosable?: boolean };
                 const notClosable = json.notClosable ?? false;
                 const title = json.title ? translateServerText(json.title) : t("Zadej text");
                 const placeholder = json.placeholder ? translateServerText(json.placeholder) : undefined;
                 const buttonText = json.buttonText ? translateServerText(json.buttonText) : undefined;
-                openDialog({type:"TEXT", data:{title, placeholder, buttonText},dialogHeader:title,notClosable,callback:(text:string)=>{
-                    console.log("zadaný text:",text);
-                    if(stateRef.current?.playerId == null){
-                        toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
-                        return;
+                openDialog({
+                    type: "TEXT", data: { title, placeholder, buttonText }, dialogHeader: title, notClosable, callback: (text: string) => {
+                        console.log("zadaný text:", text);
+                        if (stateRef.current?.playerId == null) {
+                            toast.error(t("Nelze provést akci, protože není znám tvůj hráčský ID"));
+                            return;
+                        }
+                        const activeSocket = socketRef?.current ?? socket;
+                        if (!isSocketOpen(activeSocket)) {
+                            toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
+                            return;
+                        }
+                        activeSocket.send(`dialog:${json.id},${text}`);
                     }
-                    if(socket == null){
-                        toast.error(t("Nelze provést akci, protože není navázáno spojení se serverem"));
-                        return;
-                    }
-                    socket.send(`dialog:${json.id},${text}`);
-                }});
-            }catch (error) {
+                });
+            } catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
             }
@@ -874,10 +1037,10 @@ export function handleGameMessage(
         }
         case "koloStesti": {  // Poznámka: náhoda probíhá na serveru, není třeba posílat oddpověď
             try {
-                const json = JSON.parse(payload) as {moznosti:{name:string,barva:string,id:number,velikost:number}[], vybranaMoznost:number, nadpis:string};
+                const json = JSON.parse(payload) as { moznosti: { name: string, barva: string, id: number, velikost: number }[], vybranaMoznost: number, nadpis: string };
                 const heading = json.nadpis ? translateServerText(json.nadpis) : "";
-                openDialog({type:"LUCKY_WHEEL", data:{options:json.moznosti.map(o => ({name:translateServerText(o.name),color:o.barva,id:o.id,size:o.velikost})), chosedOptionId:json.vybranaMoznost},dialogHeader:heading,notClosable:false});
-               
+                openDialog({ type: "LUCKY_WHEEL", data: { options: json.moznosti.map(o => ({ name: translateServerText(o.name), color: o.barva, id: o.id, size: o.velikost })), chosedOptionId: json.vybranaMoznost }, dialogHeader: heading, notClosable: false });
+
             } catch (error) {
                 console.error("chyba při parsování", error, payload);
                 toast.error(t('Chybná odpověď serveru.'));
@@ -891,15 +1054,17 @@ export function handleGameMessage(
         }
         case "nahradHru": {
             posthog.capture('game_replacement_offered');
-            openDialog({type:"CONFIRM", data:{title:t("Byl jsi pozván do jiné hry. Chceš se tam připojit?")}, dialogHeader:t("Potvrzení"), notClosable:false, callback:(confirmed)=>{
-                if(confirmed){
-                    posthog.capture('game_replacement_accepted');
-                    sessionStorage.setItem("autoconnect", payload);
-                    window.location.reload();
-                } else {
-                    posthog.capture('game_replacement_declined');
+            openDialog({
+                type: "CONFIRM", data: { title: t("Byl jsi pozván do jiné hry. Chceš se tam připojit?") }, dialogHeader: t("Potvrzení"), notClosable: false, callback: (confirmed) => {
+                    if (confirmed) {
+                        posthog.capture('game_replacement_accepted');
+                        sessionStorage.setItem("autoconnect", payload);
+                        window.location.reload();
+                    } else {
+                        posthog.capture('game_replacement_declined');
+                    }
                 }
-            }});
+            });
             break;
         }
         case "nahradHruBezPtani": {
@@ -941,24 +1106,30 @@ export function connectToGame(
     gameCode: string,
     name: string
 ) {
-    if (ws !== null) {
-        setGameState(prevState => ({ ...prevState, gameCode: gameCode, inGame: true }));
+    if (isSocketOpen(ws)) {
+        setGameState(prevState => resetGameState(prevState, { gameCode, inGame: true }));
+        pendingJoinNames.set(ws, name);
         ws.send("pripojeniKeHre:" + gameCode);
-        ws.send("noveJmeno:" + name);
-        ws.send("nactiPreklady:" + (i18n.language || "cs"));
     }
 }
 
-export function createGame(ws: WebSocket | null,gameTypeId:number, name: string) {
-    if (ws !== null) {
-        ws.send("novaHra:"+gameTypeId);
-        ws.send("noveJmeno:" + name);
-        ws.send("nactiPreklady:" + (i18n.language || "cs"));
+export function createGame(
+    ws: WebSocket | null,
+    gameTypeId: number,
+    name: string,
+    setGameState?: (updater: (prev: GameStateType) => GameStateType) => void
+) {
+    if (isSocketOpen(ws)) {
+        if (setGameState) {
+            setGameState(prevState => resetGameState(prevState));
+        }
+        pendingJoinNames.set(ws, name);
+        ws.send("novaHra:" + gameTypeId);
     }
 }
 
 export function changePlayerName(ws: WebSocket | null, newName: string) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         ws.send("noveJmeno:" + newName);
     }
 }
@@ -968,20 +1139,28 @@ export function chooseCharacter(
     changeGameState: (updater: (prev: GameStateType) => GameStateType) => void,
     character: string
 ) {
-    posthog.capture('character_selected', { character: character });
-    changeGameState((prev) => ({ ...prev, character: character, characters: [] }));
-    if (ws !== null) {
-        ws.send("setPostava:" + character);
+    if (!isSocketOpen(ws)) {
+        return;
     }
+    posthog.capture('character_selected', { character: character });
+    changeGameState((prev) => ({
+        ...prev,
+        character: character,
+        characters: [],
+        players: prev.players
+            ? prev.players.map((p) => (p.id === prev.playerId ? { ...p, character } : p))
+            : prev.players,
+    }));
+    ws.send("setPostava:" + character);
 }
 export function startGame(ws: WebSocket | null) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('game_start_attempt');
         ws.send("zahajeniHry");
     }
 }
 export function addBot(ws: WebSocket | null, botName?: string) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('bot_added', { bot_name: botName });
         if (botName) {
             ws.send("pridejBota:" + botName);
@@ -991,14 +1170,14 @@ export function addBot(ws: WebSocket | null, botName?: string) {
     }
 }
 export function playCard(ws: WebSocket | null, cardId: number) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('card_played', { card_id: cardId });
         ws.send("odehrani:" + cardId);
     }
 }
 
 export function drawCard(ws: WebSocket | null) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('card_drawn');
         ws.send("linuti");
     }
@@ -1009,7 +1188,7 @@ export function returnToGame(
     setGameState?: (updater: (prev: GameStateType) => GameStateType) => void
 ) {
     console.log("pokouším se vrátit do hry");
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         const token = sessionStorage.getItem("gameToken") || localStorage.getItem("gameToken");
         if (!token) {
             console.error(t("Nelze se vrátit do hry, protože není uložen token"));
@@ -1019,62 +1198,77 @@ export function returnToGame(
 
         // Promazání stavu pro zamezení duplicity/nekonzistence dat před načtením nového stavu ze serveru
         if (setGameState) {
-            setGameState(prev => ({
-                ...gameStateDefault,
+            setGameState(prev => resetGameState(prev, {
                 name: prev.name,
                 gameCode: prev.gameCode,
-                gameTypesAvailable: prev.gameTypesAvailable,
                 inGame: true,
                 startedConection: true
             }));
         }
-        
+
         console.log("posílám vraceniSe s tokenem", token);
+        markPendingRejoin(ws);
         ws.send("vraceniSe:" + token);
-        ws.send("nactiPreklady:" + (i18n.language || "cs"));
     }
 }
 
 export function endTurn(ws: WebSocket | null) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('turn_ended');
         ws.send("konecTahu");
     }
 }
 
 export function fireCard(ws: WebSocket | null, cardId: number) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('card_fired', { card_id: cardId });
         ws.send("spaleni:" + cardId);
     }
 }
 
 function zbaveniSeKarty(
-    how:"fire"|"discard",
+    how: "fire" | "discard",
     payload: string,
     stateRef: RefObject<GameStateType>,
     setGameState: (updater: (prev: GameStateType) => GameStateType) => void
 ) {
-    const parts = payload.split("|");
-    const playerId = parts[0] ?? "";
+    const pipeIdx = payload.indexOf("|");
+    if (pipeIdx === -1) {
+        console.error(`Chyba při parsování ${how}: chybí oddělovač '|'.`, payload);
+        toast.error(t('Chybná odpověď serveru.'));
+        return;
+    }
+
+    const playerId = payload.slice(0, pipeIdx);
+    const jsonPart = payload.slice(pipeIdx + 1);
+
     try {
-        const json = JSON.parse(parts[1] ?? "0") as ServerCard;
-        const card = { image: json.obrazek, id: json.id };
-        console.log("zpracovávám "+how, json, card);
+        const parsed = JSON.parse(jsonPart) as Partial<ServerCard> | null;
+        if (!parsed || typeof parsed !== "object" || typeof parsed.id !== "number") {
+            console.error(`Chyba při parsování ${how}: neplatná data karty.`, payload);
+            toast.error(t('Chybná odpověď serveru.'));
+            return;
+        }
+        const card = { image: parsed.obrazek, id: parsed.id };
+        console.log("zpracovávám " + how, parsed, card);
         console.log("playerId", playerId, "currentPlayerId", stateRef.current?.playerId, stateRef.current);
 
         // Speciální případ: playerId === "-1" znamená otočení vrchní karty (bez hráče)
         if (playerId === "-1") {
-            setGameState(prev => ({
-                ...prev,
-                discardPile: [...prev.discardPile, card.image]
-            }));
+            if (typeof card.image === "string" && card.image.length > 0) {
+                setGameState(prev => ({
+                    ...prev,
+                    discardPile: [...prev.discardPile, card.image as string]
+                }));
+            }
             return;
         }
 
         setGameState(prev => {
             const isCurrent = String(prev.playerId ?? "") === String(playerId);
-            const nextDiscard = [...prev.discardPile, card.image];
+            const nextDiscard = typeof card.image === "string" && card.image.length > 0
+                ? [...prev.discardPile, card.image]
+                : prev.discardPile;
 
             const updatedPlayers = (prev.players ?? []).map(p =>
                 String(p.id) === String(playerId)
@@ -1116,7 +1310,7 @@ function zbaveniSeKarty(
 }
 
 export function putCardInPlay(ws: WebSocket | null, cardId: number) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('card_put_in_play', { card_id: cardId });
         console.log("putCardInPlay - vykládám kartu do hry:", cardId);
         ws.send("vylozeni:" + cardId);
@@ -1124,7 +1318,7 @@ export function putCardInPlay(ws: WebSocket | null, cardId: number) {
 }
 
 export function putCardInPlayOnPlayer(ws: WebSocket | null, cardId: number, playerId: number) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('card_put_in_play_on_player', { card_id: cardId, target_player_id: playerId });
         console.log("putCardInPlayOnPlayer - vykládám kartu na hráče:", cardId, "na hráče:", playerId);
         ws.send("vylozeni:" + cardId + "," + playerId);
@@ -1132,27 +1326,33 @@ export function putCardInPlayOnPlayer(ws: WebSocket | null, cardId: number, play
 }
 
 export function clickUIButton(ws: WebSocket | null, buttonId: number) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('ui_button_clicked', { button_id: buttonId });
         ws.send(`uiClick:${buttonId}`);
     }
 }
 
-export function startNewGameAndDeleteThisOne(ws: WebSocket | null, openDialog: (dialog: DialogState) => void, gameState: GameStateType) {
+export function startNewGameAndDeleteThisOne(
+    ws: WebSocket | null,
+    openDialog: (dialog: DialogState) => void,
+    gameState: GameStateType,
+    socketRef?: RefObject<WebSocket | null>
+) {
     let games: { id: number; name: string }[] = [];
-    if(gameState.gameTypesAvailable){
-        games = gameState.gameTypesAvailable!.map(g => ({ id: g.id + 1, name: translateServerText(g.name) }));
+    if (gameState.gameTypesAvailable) {
+        games = gameState.gameTypesAvailable.map(g => ({ id: g.id + 1, name: translateServerText(g.name) }));
     }
 
     const dialog: DialogState = {
         type: "CONFIRM_ACTION",
-        data: {actions: [{id:0,name:t("Zrušit")},...games]},
+        data: { actions: [{ id: 0, name: t("Zrušit") }, ...games] },
         dialogHeader: t("Jakou hru začít? Ostatní hráči budou pozváni."),
         notClosable: false,
         callback: (confirmed) => {
-            if (confirmed && ws !== null) {
+            const activeSocket = socketRef?.current ?? ws;
+            if (confirmed && isSocketOpen(activeSocket)) {
                 posthog.capture('game_replace_confirmed', { game_type_id: confirmed - 1 });
-                ws.send(`nahradHru:${confirmed - 1}`);
+                activeSocket.send(`nahradHru:${confirmed - 1}`);
             } else {
                 posthog.capture('game_replace_cancelled');
             }
@@ -1163,14 +1363,14 @@ export function startNewGameAndDeleteThisOne(ws: WebSocket | null, openDialog: (
 }
 
 export function kickPlayer(ws: WebSocket | null, playerId: number) {
-    if (ws !== null) {
+    if (isSocketOpen(ws)) {
         posthog.capture('player_kicked', { kicked_player_id: playerId });
         ws.send("vyhodHrace:" + playerId);
     }
 }
 
 export function sendGameConfigChange(ws: WebSocket | null, key: string, value: ConfigValue) {
-    if (ws !== null && ws.readyState === WebSocket.OPEN) {
+    if (isSocketOpen(ws)) {
         posthog.capture('game_config_changed', { config_key: key, config_value: value });
         ws.send("zmenaKonfigurace:" + JSON.stringify({ klic: key, hodnota: value }));
     }

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { handleGameMessage, translateServerText, sendGameConfigChange, addBot } from '../modules/gameActions';
+import toast from 'react-hot-toast';
+import { handleGameMessage, translateServerText, sendGameConfigChange, addBot, connectToGame, chooseCharacter, markPendingRejoin } from '../modules/gameActions';
 import { gameStateDefault, type GameStateType } from '../modules/GameContext';
 import type { DialogState } from '../modules/DialogContext';
 import type { RefObject } from 'react';
@@ -510,6 +511,272 @@ describe('gameActions - handleGameMessage', () => {
     addBot(socket, 'Robot 1');
     expect(socket.send).toHaveBeenCalledWith('pridejBota:Robot 1');
     expect(posthog.capture).toHaveBeenCalledWith('bot_added', { bot_name: 'Robot 1' });
+  });
+
+  it('welcome nastaví startedConection přes setGameState bez přímé mutace předchozího stavu', () => {
+    const originalState = state;
+    dispatch('welcome');
+
+    expect(setGameState).toHaveBeenCalled();
+    expect(originalState.startedConection).toBe(false);
+    expect(state.startedConection).toBe(true);
+    expect(socket.send).toHaveBeenCalledWith('infoHer');
+  });
+
+  it('konfiguraceSchema přepíše zastaralé lokální hodnoty autoritativními hodnotami ze serveru', () => {
+    state.gameConfigValues = { pivoProDva: true, staraHodnota: 'foo' };
+    stateRef.current = state;
+
+    const schemaPayload = JSON.stringify({
+      sekce: [
+        {
+          id: 'pravidla',
+          nazev: 'Pravidla hry',
+          polozky: [
+            { id: 'pivoProDva', typ: 'BOOLEAN', nazev: 'Pivo pro 2', aktualniHodnota: false },
+          ],
+        },
+      ],
+    });
+
+    dispatch(`konfiguraceSchema:${schemaPayload}`);
+
+    expect(state.gameConfigValues).toEqual({ pivoProDva: false });
+  });
+
+  it('error při vyhození nebo neexistující hře při reconnectu plně vyčistí stav hry a zachová připojení', () => {
+    state = {
+      ...gameStateDefault,
+      startedConection: true,
+      gameTypesAvailable: [{ id: 0, name: 'Bang', description: '', url: '' }],
+      inGame: true,
+      gameCode: '123456',
+      playerId: 7,
+      character: 'BART_CASSIDY',
+      characters: [{ jmeno: 'Bart', obrazek: 'BART_CASSIDY', popis: '' }],
+      handCards: [{ id: 1, image: 'bang', name: 'Bang', isPlayable: true, isPutInPlayable: false }],
+      players: [{ id: 7, name: 'Já', role: '', health: 4, cardsInHand: 1, character: 'BART_CASSIDY', isCurrentTurn: true, inPlayCards: [] }],
+      gameConfigSchema: { sekce: [] },
+      gameConfigValues: { pivoProDva: true },
+      isTokenValid: true,
+    };
+    stateRef.current = state;
+    sessionStorage.setItem('gameToken', '123456token');
+    localStorage.setItem('gameToken', '123456token');
+
+    dispatch('error:{"error":"Hra do které se snažíš připojit neexistuje"}');
+
+    expect(state.inGame).toBe(false);
+    expect(state.gameCode).toBeNull();
+    expect(state.playerId).toBeNull();
+    expect(state.character).toBeUndefined();
+    expect(state.handCards).toEqual([]);
+    expect(state.players).toEqual([]);
+    expect(state.gameConfigSchema).toBeNull();
+    expect(state.gameConfigValues).toEqual({});
+    expect(state.startedConection).toBe(true);
+    expect(state.gameTypesAvailable).toHaveLength(1);
+    expect(state.isTokenValid).toBe(false);
+    expect(sessionStorage.getItem('gameToken')).toBeNull();
+  });
+
+  it('error kód 20 (HRA_UZ_ZAHAJENA) nevyhodí hráče z již probíhající hry', () => {
+    state = {
+      ...gameStateDefault,
+      inGame: true,
+      gameStarted: true,
+      gameCode: '123456',
+      playerId: 1,
+    };
+    stateRef.current = state;
+
+    dispatch('error:{"error":"$error.hra_uz_zahajena","kod":20,"skupina":1}');
+
+    expect(state.inGame).toBe(true);
+    expect(state.gameCode).toBe('123456');
+  });
+
+  it('pocetZivotu aktualizuje gameState.health i players[me].health i při zastaralém stateRef', () => {
+    state.playerId = 1;
+    state.health = 4;
+    state.players = [
+      { id: 1, name: 'Já', role: '', health: 4, cardsInHand: 4, character: '', isCurrentTurn: false, inPlayCards: [] },
+    ];
+    // Simulace zpožděného stateRef (před useEffect)
+    stateRef.current = { ...gameStateDefault, playerId: null };
+
+    dispatch('pocetZivotu:1,2');
+
+    expect(state.health).toBe(2);
+    expect(state.players?.[0].health).toBe(2);
+  });
+
+  it('tvujTahZacal aktualizuje turnPlayerId i isCurrentTurn u všech hráčů', () => {
+    state.playerId = 1;
+    state.turnPlayerId = 2;
+    state.players = [
+      { id: 1, name: 'Já', role: '', health: 4, cardsInHand: 4, character: '', isCurrentTurn: false, inPlayCards: [] },
+      { id: 2, name: 'Soupeř', role: '', health: 4, cardsInHand: 4, character: '', isCurrentTurn: true, inPlayCards: [] },
+    ];
+    stateRef.current = state;
+
+    dispatch('tvujTahZacal');
+
+    expect(state.turnPlayerId).toBe(1);
+    expect(state.players?.find(p => p.id === 1)?.isCurrentTurn).toBe(true);
+    expect(state.players?.find(p => p.id === 2)?.isCurrentTurn).toBe(false);
+  });
+
+  it('hraci nepřepíše již zvolenou postavu hráče prázdným řetězcem', () => {
+    state.playerId = 1;
+    state.character = 'BART_CASSIDY';
+    state.players = [
+      { id: 1, name: 'Já', role: '', health: 4, cardsInHand: 0, character: '', isCurrentTurn: false, inPlayCards: [] },
+    ];
+    stateRef.current = state;
+
+    dispatch('hraci:[{"id":1,"jmeno":"Já","zivoty":4,"pocetKaret":0}]');
+
+    expect(state.character).toBe('BART_CASSIDY');
+  });
+
+  it('novaKarta deduplikuje karty se stejným id', () => {
+    const card = JSON.stringify({ id: 99, jmeno: 'Bang', obrazek: 'bang', hratelna: true, vylozitelna: false });
+    dispatch(`novaKarta:${card}`);
+    dispatch(`novaKarta:${card}`);
+
+    expect(state.handCards).toHaveLength(1);
+    expect(state.handCards[0].id).toBe(99);
+  });
+
+  it('noveJmeno nezobrazí toast pro přejmenování na "nepojmenovaný hráč" a zobrazí ho jen při reálném jméně', () => {
+    const toastSuccessSpy = vi.spyOn(toast, 'success').mockImplementation(() => '');
+    state.playerId = 1;
+    state.players = [
+      { id: 1, name: 'Admin', role: '', health: 4, cardsInHand: 0, character: '', isCurrentTurn: false, inPlayCards: [] },
+      { id: 2, name: 'nepojmenovaný hráč', role: '', health: 4, cardsInHand: 0, character: '', isCurrentTurn: false, inPlayCards: [] },
+    ];
+    stateRef.current = state;
+
+    dispatch('noveJmeno:2,nepojmenovaný hráč');
+    expect(toastSuccessSpy).not.toHaveBeenCalled();
+
+    dispatch('noveJmeno:2,Honza');
+    expect(toastSuccessSpy).toHaveBeenCalledTimes(1);
+    expect(state.players?.find(p => p.id === 2)?.name).toBe('Honza');
+    toastSuccessSpy.mockRestore();
+  });
+
+  it('stavHry a noveUI uchovávají raw $klíč pro dynamický překlad po načtení překladů', () => {
+    dispatch('stavHry:$testgame.status_msg');
+    dispatch('noveUI:{"id":5,"text":"$testgame.btn_action","disabled":true}');
+
+    expect(state.gameStateMessege).toBe('$testgame.status_msg');
+    expect(state.customUIButtons).toEqual([{ id: 5, text: '$testgame.btn_action', disabled: true }]);
+  });
+
+  it('odehrat odmítne zprávu bez oddělovače | bez vložení undefined do discardPile a zvládne | v JSONu', () => {
+    state.playerId = 1;
+    state.discardPile = [];
+    stateRef.current = state;
+
+    dispatch('odehrat:1,{"id":10,"obrazek":"bang"}');
+    expect(state.discardPile).toEqual([]);
+
+    dispatch('odehrat:1|{"id":10,"jmeno":"A|B","obrazek":"bang","hratelna":true,"vylozitelna":false}');
+    expect(state.discardPile).toEqual(['bang']);
+  });
+
+  it('nečíselné hodnoty v noveIdHrace, tahZacal a zmenaPoctuKaret nezapíší NaN do stavu', () => {
+    state.playerId = 5;
+    state.turnPlayerId = 5;
+    state.players = [
+      { id: 5, name: 'Hráč', role: '', health: 4, cardsInHand: 3, character: '', isCurrentTurn: true, inPlayCards: [] },
+    ];
+    stateRef.current = state;
+
+    dispatch('noveIdHrace:abc');
+    dispatch('tahZacal:xyz');
+    dispatch('zmenaPoctuKaret:5,notanumber');
+
+    expect(state.playerId).toBe(5);
+    expect(state.turnPlayerId).toBe(5);
+    expect(state.players?.[0].cardsInHand).toBe(3);
+  });
+
+  it('connectToGame odloží odeslání noveJmeno až po potvrzení pripojenKeHre', () => {
+    connectToGame(socket, setGameState, '123456', 'Petr');
+
+    expect(socket.send).toHaveBeenCalledTimes(1);
+    expect(socket.send).toHaveBeenCalledWith('pripojeniKeHre:123456');
+
+    dispatch('pripojenKeHre');
+
+    expect(socket.send).toHaveBeenCalledWith('noveJmeno:Petr');
+    expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('nactiPreklady:'));
+  });
+
+  it('dialog callback použije aktuální socket z socketRef místo starého zavřeného socketu', () => {
+    state.playerId = 1;
+    stateRef.current = state;
+
+    const oldSocket = { send: vi.fn(), readyState: 3 } as unknown as WebSocket;
+    const newSocket = { send: vi.fn(), readyState: 1 } as unknown as WebSocket;
+    const socketRef = { current: newSocket };
+
+    handleGameMessage(
+      { data: 'vyberAkci:{"id":7,"akce":[{"id":0,"nazev":"Ano"}]}' } as MessageEvent,
+      setGameState,
+      stateRef,
+      openDialog,
+      oldSocket,
+      notify,
+      undefined,
+      socketRef
+    );
+
+    const dialogCall = vi.mocked(openDialog).mock.calls[0][0];
+    if (dialogCall && dialogCall.type === 'CONFIRM_ACTION' && dialogCall.callback) {
+      dialogCall.callback(0);
+    }
+
+    expect(oldSocket.send).not.toHaveBeenCalled();
+    expect(newSocket.send).toHaveBeenCalledWith('dialog:7,0');
+  });
+
+  it('chooseCharacter aktualizuje character i v players a při zavřeném socketu stav nemění', () => {
+    state.playerId = 1;
+    state.characters = [{ jmeno: 'Bart', obrazek: 'BART', popis: '' }];
+    state.players = [
+      { id: 1, name: 'Já', role: '', health: 4, cardsInHand: 0, character: '', isCurrentTurn: false, inPlayCards: [] },
+    ];
+    stateRef.current = state;
+
+    const closedSocket = { send: vi.fn(), readyState: 3 } as unknown as WebSocket;
+    chooseCharacter(closedSocket, setGameState, 'BART');
+    expect(state.character).toBeUndefined();
+    expect(state.characters).toHaveLength(1);
+
+    chooseCharacter(socket, setGameState, 'BART');
+    expect(state.character).toBe('BART');
+    expect(state.players?.[0].character).toBe('BART');
+    expect(socket.send).toHaveBeenCalledWith('setPostava:BART');
+  });
+
+  it('zobrazí toast "Znovupřipojeno ke hře" až po potvrzení pripojenKeHre a nezobrazí ho při chybě', () => {
+    const toastSuccessSpy = vi.spyOn(toast, 'success').mockImplementation(() => '');
+
+    // Neúspěšný pokus o reconnect
+    markPendingRejoin(socket);
+    dispatch('error:{"error":"Hra do které se snažíš připojit neexistuje"}');
+    dispatch('pripojenKeHre');
+    expect(toastSuccessSpy).not.toHaveBeenCalled();
+
+    // Úspěšný reconnect
+    markPendingRejoin(socket);
+    dispatch('pripojenKeHre');
+    expect(toastSuccessSpy).toHaveBeenCalledTimes(1);
+    toastSuccessSpy.mockRestore();
   });
 });
 

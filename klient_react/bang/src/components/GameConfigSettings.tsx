@@ -87,6 +87,33 @@ export default function GameConfigSettings() {
                     </div>
                 );
             }
+            case "MULTI_SELECT": {
+                const selectedValues = Array.isArray(val) ? val.map(String) : [];
+                return (
+                    <div className={css.multiSelectContainer} data-testid={`config-input-${item.id}`}>
+                        {item.moznosti?.map((opt) => {
+                            const isSelected = selectedValues.includes(opt.hodnota);
+                            return (
+                                <label key={opt.hodnota} className={`${css.multiSelectOption} ${!isAdmin ? css.labelDisabled : ""}`}>
+                                    <input
+                                        type="checkbox"
+                                        data-testid={`config-input-${item.id}-${opt.hodnota}`}
+                                        checked={isSelected}
+                                        disabled={!isAdmin}
+                                        onChange={(e) => {
+                                            const nextValues = e.target.checked
+                                                ? [...selectedValues, opt.hodnota]
+                                                : selectedValues.filter((v) => v !== opt.hodnota);
+                                            setGameConfigValue(item.id, nextValues);
+                                        }}
+                                    />
+                                    <span>{translateServerText(opt.nazev)}</span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                );
+            }
             case "TEXT": {
                 return (
                     <input

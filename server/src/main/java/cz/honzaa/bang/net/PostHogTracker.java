@@ -20,8 +20,18 @@ public class PostHogTracker {
     
     public static synchronized void init() {
         if (posthog != null) return;
-        
+
+        String disabled = System.getenv("POSTHOG_DISABLED");
+        if ("true".equalsIgnoreCase(disabled) || "1".equals(disabled)) {
+            logger.info("PostHog tracker je vypnutý (POSTHOG_DISABLED={}).", disabled);
+            return;
+        }
+
         String token = System.getenv("POSTHOG_TOKEN");
+        if ("disabled".equalsIgnoreCase(token) || "off".equalsIgnoreCase(token) || "none".equalsIgnoreCase(token)) {
+            logger.info("PostHog tracker je vypnutý (POSTHOG_TOKEN={}).", token);
+            return;
+        }
         if (token == null || token.isEmpty()) {
             token = DEFAULT_TOKEN;
         }

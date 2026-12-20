@@ -31,10 +31,11 @@ export default function CentralPanel() {
     const talonTopCardUrl = gameState.talonTopCard ? "/img/karty/" + gameState.talonTopCard + ".png" : "/img/karty/zezadu.png";
     return (<>
         {gameState.gameStateMessege || gameState.gameStateMessegeFull ? (
-            <h2 
-                className={globalCSS.darkmodeReverseColor} 
+            <h2
+                data-testid="game-state-message"
+                className={globalCSS.darkmodeReverseColor}
                 style={{
-                    textAlign: "center", 
+                    textAlign: "center",
                     zIndex: 4,
                     fontSize: isMobile ? "1.1rem" : "1.5rem",
                     margin: isMobile ? "2px 0" : "20px 0",
@@ -43,15 +44,15 @@ export default function CentralPanel() {
             >
                 {gameState.gameStateMessege ? translateServerText(gameState.gameStateMessege) : ""}
                 {gameState.gameStateMessegeFull ?  (
-                    <button 
+                    <button
                         onClick={() => openDialog({
                             type: "INFO",
                             dialogHeader: t("central_panel.game_state_header"),
                             data: {
-                                message: translateServerText(gameState.gameStateMessegeFull || ""), 
+                                message: translateServerText(gameState.gameStateMessegeFull || ""),
                                 header: translateServerText(gameState.gameStateMessege || "")
                             }
-                        })} 
+                        })}
                         className={globalCSS.button}
                         style={{
                             padding: isMobile ? "3px 8px" : "13px 30px",
@@ -66,30 +67,30 @@ export default function CentralPanel() {
             </h2>) : null}
 
         <div style={{
-            flex: 1, 
+            flex: 1,
             minHeight: 0,
             width: "100%",
             maxWidth: "100%",
             minWidth: 0,
             boxSizing: "border-box",
-            display: "flex", 
-            flexDirection: isMobile ? "column" : "row", 
-            alignItems: "center", 
+            display: "flex",
+            flexDirection: isMobile ? "column" : "row",
+            alignItems: "center",
             justifyContent: "center",
             gap: isMobile ? "4px" : "0",
             padding: isMobile ? "2px" : "0"
         }}>
             <div style={{
-                display: "flex", 
-                flexDirection: isMobile ? "row" : "column", 
-                alignItems: "center", 
+                display: "flex",
+                flexDirection: isMobile ? "row" : "column",
+                alignItems: "center",
                 justifyContent: "center",
-                flexWrap: "wrap", 
+                flexWrap: "wrap",
                 marginRight: isMobile ? "0" : "2em",
                 gap: "6px"
             }}>
-                {gameState.allowedUIElements.includes("UKONCENI_TAHU") ? 
-                    <button className={globalCSS.button} onClick={() => { endTurn(); }} style={{ marginRight: isMobile ? 0 : 20, ...mobileButtonStyle }}>
+                {gameState.allowedUIElements.includes("UKONCENI_TAHU") ?
+                    <button data-testid="end-turn-button" className={globalCSS.button} onClick={() => { endTurn(); }} style={{ marginRight: isMobile ? 0 : 20, ...mobileButtonStyle }}>
                         {t("Ukončit tah")}
                     </button>
                 : null}
@@ -99,9 +100,15 @@ export default function CentralPanel() {
                     </button>
                 : null}
                 <ZoomToggleButton style={mobileButtonStyle} />
-                {gameState.customUIButtons.length > 0 && 
+                {gameState.customUIButtons.length > 0 &&
                     gameState.customUIButtons.map(btn => (
-                        <button key={btn.id} className={globalCSS.button} onClick={() => clickUIButton(btn.id)} style={mobileButtonStyle}>
+                        <button
+                            key={btn.id}
+                            className={globalCSS.button}
+                            disabled={btn.disabled}
+                            onClick={() => { if (!btn.disabled) clickUIButton(btn.id); }}
+                            style={mobileButtonStyle}
+                        >
                             {translateServerText(btn.text)}
                         </button>
                     ))

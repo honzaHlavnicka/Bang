@@ -131,8 +131,13 @@ public class SocketServer extends WebSocketServer {
                         posliChybu(conn, Chyba.HRA_NEEXISTUJE);
                         return;
                     }
-                    String gameInfoJSON = komunikator.getGameStateJSON();
-                    conn.send("gameInfoJSON:" + gameInfoJSON);
+                    try {
+                        String gameInfoJSON = komunikator.getGameStateJSON();
+                        conn.send("gameInfoJSON:" + gameInfoJSON);
+                    } catch (Exception ex) {
+                        logger.error("Chyba při generování gameInfoJSON pro hru {}", kod, ex);
+                        posliChybu(conn, Chyba.CHYBA_PROTOKOLU);
+                    }
                 }
             });
             return;

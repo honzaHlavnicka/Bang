@@ -47,10 +47,12 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
     @Override
     @PovolenePluginu
     public void zamichej() {
-        List<T> list = new ArrayList<>(karty);
-        Collections.shuffle(list);
-        karty.clear();
-        karty.addAll(list);
+        synchronized (karty) {
+            List<T> list = new ArrayList<>(karty);
+            Collections.shuffle(list);
+            karty.clear();
+            karty.addAll(list);
+        }
         probehlaUprava();
     }
     
@@ -58,10 +60,12 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
      * Privátní pomocná metoda pro vytažení jedné karty. Nevolá probehlaUprava().
      */
     private T lizniTajne() {
-        if (jeOtoceny) {
-            return karty.pollLast(); // vrátí null, pokud je prázdný
-        } else {
-            return karty.pollFirst(); // vrátí null, pokud je prázdný
+        synchronized (karty) {
+            if (jeOtoceny) {
+                return karty.pollLast(); // vrátí null, pokud je prázdný
+            } else {
+                return karty.pollFirst(); // vrátí null, pokud je prázdný
+            }
         }
     }
 
@@ -88,8 +92,10 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
     @PovolenePluginu
     public List<T> lizni(int n) {
         List<T> tah = new ArrayList<>(n);
-        for (int i = 0; i < n && !karty.isEmpty(); i++) {
-            tah.add(lizniTajne());
+        synchronized (karty) {
+            for (int i = 0; i < n && !karty.isEmpty(); i++) {
+                tah.add(lizniTajne());
+            }
         }
         probehlaUprava();
         return tah;
@@ -105,12 +111,14 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
     @Override
     @PovolenePluginu
     public List<T> nahledni(int n) {
-        List<T> nahled = new ArrayList<>();
-        Iterator<T> it = jeOtoceny ? karty.descendingIterator() : karty.iterator();
-        for (int i = 0; i < n && it.hasNext(); i++) {
-            nahled.add(it.next());
+        synchronized (karty) {
+            List<T> nahled = new ArrayList<>();
+            Iterator<T> it = jeOtoceny ? karty.descendingIterator() : karty.iterator();
+            for (int i = 0; i < n && it.hasNext(); i++) {
+                nahled.add(it.next());
+            }
+            return nahled;
         }
-        return nahled;
     }
     
     /**
@@ -120,10 +128,12 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
     @Override
     @PovolenePluginu
     public T nahledni(){
-        if(jeOtoceny){
-            return karty.peekLast();
-        }else{
-            return karty.peek();
+        synchronized (karty) {
+            if(jeOtoceny){
+                return karty.peekLast();
+            }else{
+                return karty.peek();
+            }
         }
     }
 
@@ -139,10 +149,12 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
         if (karta == null) {
             return;
         }
-        if (jeOtoceny) {
-            karty.addFirst(karta);
-        } else {
-            karty.addLast(karta);
+        synchronized (karty) {
+            if (jeOtoceny) {
+                karty.addFirst(karta);
+            } else {
+                karty.addLast(karta);
+            }
         }
         probehlaUprava();
     }
@@ -158,10 +170,12 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
         if (karta == null) {
             return;
         }
-        if(jeOtoceny){
-            karty.addLast(karta);
-        }else{
-            karty.addFirst(karta);
+        synchronized (karty) {
+            if(jeOtoceny){
+                karty.addLast(karta);
+            }else{
+                karty.addFirst(karta);
+            }
         }
         probehlaUprava();
         
@@ -174,7 +188,9 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
     @Override
     @PovolenePluginu
     public boolean jePrazdny() {
-        return karty.isEmpty();
+        synchronized (karty) {
+            return karty.isEmpty();
+        }
     }
 
     /**
@@ -184,7 +200,9 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
     @Override
     @PovolenePluginu
     public int pocet() {
-        return karty.size();
+        synchronized (karty) {
+            return karty.size();
+        }
     }
     
     /**
@@ -194,7 +212,9 @@ public class BalicekImp<T> implements cz.honzaa.bang.sdk.Balicek<T>{
     @Override
     @PovolenePluginu
     public void otoc(){
-        jeOtoceny = !jeOtoceny;
+        synchronized (karty) {
+            jeOtoceny = !jeOtoceny;
+        }
         probehlaUprava();
     }
     
