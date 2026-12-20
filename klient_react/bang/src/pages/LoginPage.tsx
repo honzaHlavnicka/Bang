@@ -190,22 +190,11 @@ export default function LoginPage() {
                         <span>{t("VYTVOŘIT_HRU_DLOUHÉ")}</span><span>{t("VYTVOŘIT_HRU_KRÁTKÉ")}</span>
                     </button>   
                     </div>
-                    <div style={{ marginTop: "12px", display: "flex", justifyContent: "center" }}>
+                    <div style={{ marginTop: "8px", display: "flex", justifyContent: "center" }}>
                         <button
                             type="button"
                             className={globalCSS.button}
-                            style={{
-                                width: "100%",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                gap: "8px",
-                                fontWeight: 700,
-                                fontSize: "15px",
-                                padding: "12px 20px",
-                                background: "linear-gradient(135deg, #b45309, #92400e)",
-                                boxShadow: "0 4px 12px rgba(146, 64, 14, 0.35)",
-                            }}
+                            style={{ width: "100%" }}
                             onClick={() => {
                                 const trimmed = jmeno.trim();
                                 const playerName = trimmed.length >= 3 && trimmed.length <= 15 ? trimmed : t("Hráč");
@@ -217,8 +206,7 @@ export default function LoginPage() {
                                 createGame(targetGameId, playerName);
                             }}
                         >
-                            <span aria-hidden="true">🤖</span>
-                            <span>{t("Vyzkoušet proti botům")}</span>
+                            {t("Vyzkoušet proti botům")}
                         </button>
                     </div>
                     </div>
