@@ -58,6 +58,8 @@ export interface ServerGameInfo {
  * Admin WebSocket klient pro čtení autoritativního stavu hry přímo ze serveru (`gameInfo:<kod>:<heslo>`).
  * První ověření hesla trvá na serveru 4s, všechny další dotazy nad stejným spojením jsou okamžité.
  */
+const DEFAULT_E2E_SERVER_PORT = process.env.E2E_SERVER_PORT || '22208';
+
 export class ServerAdminClient {
   private ws: WebSocket | null = null;
   private readonly url: string;
@@ -65,7 +67,7 @@ export class ServerAdminClient {
   private isAuthenticated = false;
 
   constructor(
-    port = process.env.E2E_SERVER_PORT || '22207',
+    port = DEFAULT_E2E_SERVER_PORT,
     password = process.env.ADMIN_PASSWORD || 'heslo123'
   ) {
     this.url = `ws://127.0.0.1:${port}/ws`;
@@ -204,7 +206,7 @@ export async function openAppInCzech(page: Page): Promise<void> {
       localStorage.setItem('souhlas', 'false');
     }
   });
-  await page.goto('/');
+  await page.goto(`/?adress=${encodeURIComponent(`ws://127.0.0.1:${DEFAULT_E2E_SERVER_PORT}/ws`)}`);
   await expect(page.getByRole('button', { name: /vytvořit novou hru/i })).toBeVisible({ timeout: 15000 });
 }
 
