@@ -1,5 +1,6 @@
 import toast from "react-hot-toast";
-import type { GameStateType } from "./GameContext";
+import { gameStateDefault, type GameStateType } from "./GameContext";
+import type { DialogState } from "./DialogContext";
 
 // --- MOCK DATA PRO VÝVOJ BEZ SERVERU ---
 export const mockCardsPool = [
@@ -365,3 +366,144 @@ export const getMockActions = (
 
     return actions;
 };
+
+const defaultMockGameTypes = [
+    { id: 1, name: "Bang!", description: "Klasická kovbojská střílečka (Mock)", url: "/img/karty/bang.png", supportsBots: false },
+    { id: 2, name: "Prší", description: "Klasická česká karetní hra (Mock)", url: "/img/karty/marias/sedma.png", supportsBots: true },
+];
+
+const getDefaultMockLobbyState = (): GameStateType => ({
+    ...gameStateDefault,
+    startedConection: true,
+    gameTypesAvailable: defaultMockGameTypes,
+});
+
+export const applyMockScenario = (
+    mockMode: string | null,
+    updateGameState: (next: GameStateType) => void,
+    openDialog: (dialog: DialogState) => void,
+) => {
+    switch (mockMode) {
+        case "dialog-confirm":
+            updateGameState(getDefaultMockLobbyState());
+            openDialog({
+                type: "CONFIRM",
+                dialogHeader: "Připojen v jiné záložce",
+                data: {
+                    title: "Přepnout hru sem?",
+                    message: "Hra je momentálně otevřena v jiné záložce nebo okně. Pokud ji přepneš sem, původní záložka se odpojí.",
+                    confirmText: "Přepnout hru sem",
+                    cancelText: "Odejít",
+                },
+                callback: () => {},
+            });
+            return;
+
+        case "dialog-text":
+            updateGameState(getDefaultMockLobbyState());
+            openDialog({
+                type: "TEXT",
+                dialogHeader: "Vyzkoušet Prší proti botům",
+                data: {
+                    title: "Jak se chceš jmenovat?",
+                    placeholder: "Tvoje jméno",
+                    buttonText: "Začít hru",
+                    defaultValue: "",
+                },
+                callback: () => {},
+            });
+            return;
+
+        case "dialog-select-player":
+            updateGameState(getDefaultMockLobbyState());
+            openDialog({
+                type: "SELECT_PLAYER",
+                dialogHeader: "Vyber cílového hráče",
+                data: {
+                    min: 1,
+                    max: 1,
+                    players: [
+                        { id: 1, name: "Honza" },
+                        { id: 2, name: "Karel" },
+                        { id: 3, name: "Alena" },
+                    ],
+                },
+                callback: () => {},
+            });
+            return;
+
+        case "dialog-select-card":
+            updateGameState(getDefaultMockLobbyState());
+            openDialog({
+                type: "SELECT_CARD",
+                dialogHeader: "Vyber kartu k odhození",
+                data: {
+                    min: 1,
+                    max: 2,
+                    cards: [
+                        { id: 1, name: "Bang!", image: "bang", isPlayable: true, isPutInPlayable: false },
+                        { id: 2, name: "Vedle!", image: "vedle", isPlayable: false, isPutInPlayable: false },
+                        { id: 3, name: "Pivo", image: "pivo", isPlayable: true, isPutInPlayable: false },
+                    ],
+                },
+                callback: () => {},
+            });
+            return;
+
+        case "dialog-qr":
+            updateGameState({
+                ...gameStateDefault,
+                startedConection: true,
+                inGame: true,
+                gameStarted: false,
+                isAdmin: true,
+                playerId: 1,
+                gameCode: "123456",
+                players: [
+                    { id: 1, name: "Honza", role: "", health: 4, cardsInHand: 0, character: "", isCurrentTurn: false, inPlayCards: [], isAdmin: true, isOnline: true },
+                ],
+            });
+            return;
+
+        case "dialog-wheel":
+            updateGameState(getDefaultMockLobbyState());
+            openDialog({
+                type: "LUCKY_WHEEL",
+                dialogHeader: "Kolo štěstí",
+                data: {
+                    chosedOptionId: 2,
+                    options: [
+                        { id: 1, name: "Bang!", color: "#8d6e63" },
+                        { id: 2, name: "Pivo", color: "#296118" },
+                        { id: 3, name: "Vedle!", color: "#764300" },
+                        { id: 4, name: "Dynamit", color: "#a83232" },
+                    ],
+                },
+                callback: () => {},
+            });
+            return;
+
+        case "aftergame-guest":
+            updateGameState({
+                ...gameStateDefault,
+                startedConection: true,
+                inGame: true,
+                gameStarted: true,
+                gameEnded: true,
+                isAdmin: false,
+                playerId: 2,
+                gameCode: "123456",
+                players: [
+                    { id: 1, name: "Honza", role: "šerif", health: 4, cardsInHand: 2, character: "BART_CASSIDY", isCurrentTurn: false, inPlayCards: [], isAdmin: true, isOnline: true },
+                    { id: 2, name: "Karel", role: "pomocník", health: 3, cardsInHand: 1, character: "CALAMITY_JANET", isCurrentTurn: false, inPlayCards: [], isAdmin: false, isOnline: true },
+                    { id: 3, name: "Alena", role: "bandita", health: 0, cardsInHand: 0, character: "EL_GRINGO", isCurrentTurn: false, inPlayCards: [], isAdmin: false, isOnline: true },
+                ],
+                winningPlaces: [[1, 2], [3]],
+            });
+            return;
+
+        default:
+            updateGameState(getDefaultMockLobbyState());
+    }
+};
+

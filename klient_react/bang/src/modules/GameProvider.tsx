@@ -8,7 +8,7 @@ import { notify } from "./notify";
 import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import posthog from "./posthog";
-import { getMockActions } from "./mockData";
+import { applyMockScenario, getMockActions } from "./mockData";
 
 const DISCONNECT_DIALOG_ID = "disconnect-dialog";
 
@@ -47,33 +47,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         if (isMock) {
             console.log("Mock Mode is ACTIVE! No server connection will be made.");
             const mockMode = new URLSearchParams(window.location.search).get("mock");
-            if (mockMode === "aftergame-guest") {
-                updateGameState({
-                    ...gameStateDefault,
-                    startedConection: true,
-                    inGame: true,
-                    gameStarted: true,
-                    gameEnded: true,
-                    isAdmin: false,
-                    playerId: 2,
-                    gameCode: "123456",
-                    players: [
-                        { id: 1, name: "Honza", role: "šerif", health: 4, cardsInHand: 2, character: "BART_CASSIDY", isCurrentTurn: false, inPlayCards: [], isAdmin: true, isOnline: true },
-                        { id: 2, name: "Karel", role: "pomocník", health: 3, cardsInHand: 1, character: "CALAMITY_JANET", isCurrentTurn: false, inPlayCards: [], isAdmin: false, isOnline: true },
-                        { id: 3, name: "Alena", role: "bandita", health: 0, cardsInHand: 0, character: "EL_GRINGO", isCurrentTurn: false, inPlayCards: [], isAdmin: false, isOnline: true },
-                    ],
-                    winningPlaces: [[1, 2], [3]],
-                });
-                return;
-            }
-            updateGameState({
-                ...gameStateDefault,
-                startedConection: true,
-                gameTypesAvailable: [
-                    { id: 1, name: "Bang!", description: "Klasická kovbojská střílečka (Mock)", url: "/img/karty/bang.png", supportsBots: false },
-                    { id: 2, name: "Prší", description: "Klasická česká karetní hra (Mock)", url: "/img/karty/marias/sedma.png", supportsBots: true }
-                ]
-            });
+            applyMockScenario(mockMode, updateGameState, openDialog);
             return;
         }
 
