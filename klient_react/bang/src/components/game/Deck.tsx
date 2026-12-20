@@ -1,4 +1,4 @@
-import { useDroppable } from "@dnd-kit/core";
+import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { useRef, useEffect, useCallback, useState } from "react";
 
 
@@ -6,6 +6,10 @@ export function Deck({ images }: { images: string[] }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const deckHistoryRef = useRef<Array<{ index: number; img: HTMLImageElement; dx: number; dy: number; deg: number }>>([]);
     const { setNodeRef, isOver } = useDroppable({ id: "discardPile" });
+    const { active } = useDndContext();
+    const isDraggingAny = Boolean(active);
+    const isEmpty = !images || images.length === 0;
+    const showEmptyDragHint = isDraggingAny && isEmpty;
     const [dimensions, setDimensions] = useState({ width: 300, height: 300 });
 
     // Pomocný ref pro uložení poslední zpracované délky pole a generace resetu
@@ -174,7 +178,18 @@ export function Deck({ images }: { images: string[] }) {
                 width: "100%",
                 maxWidth: "clamp(6.5em, 30vw, 300px)",
                 aspectRatio: "1 / 1",
-                outline: isOver ? "2px solid yellow" : undefined,
+                borderRadius: 10,
+                background: isOver
+                    ? "rgba(250, 204, 21, 0.28)"
+                    : showEmptyDragHint
+                        ? "rgba(250, 204, 21, 0.12)"
+                        : "transparent",
+                border: isOver
+                    ? "3px dashed #facc15"
+                    : showEmptyDragHint
+                        ? "2px dashed rgba(234, 179, 8, 0.85)"
+                        : "none",
+                transition: "background-color 0.15s, border-color 0.15s",
                 boxSizing: "border-box"
             }}
         />
