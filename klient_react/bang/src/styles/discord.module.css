@@ -68,6 +68,7 @@
 
 .inlineRow {
     margin-top: 14px;
+    margin-left: 2em;
     padding-top: 10px;
     border-top: 1px solid rgba(0, 0, 0, 0.15);
     font-size: 0.85rem;
