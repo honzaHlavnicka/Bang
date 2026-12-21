@@ -70,14 +70,19 @@ public class CatBalou extends Karta implements HratelnaKarta{
                         try {
                             int idKartyCislo = Integer.parseInt(idKarty);
                             if(ZastupnaKarta.getNahodna().getId() == idKartyCislo){
-                                Random rand = new Random();
-                                Karta nahodnaKarta = naKoho.getKarty().remove(rand.nextInt(naKoho.getKarty().size()));     
-                                hra.getOdhazovaciBalicek().vratNahoru(nahodnaKarta);
-                                hra.getKomunikator().posliSpaleniKarty(naKoho, nahodnaKarta);
+                                if (!naKoho.getKarty().isEmpty()) {
+                                    Random rand = new Random();
+                                    Karta nahodnaKarta = naKoho.getKarty().remove(rand.nextInt(naKoho.getKarty().size()));     
+                                    hra.getOdhazovaciBalicek().vratNahoru(nahodnaKarta);
+                                    hra.getKomunikator().posliSpaleniKarty(naKoho, nahodnaKarta);
+                                    hra.getKomunikator().posliZmenuPoctuKaret(naKoho);
+                                }
                             }else{
-                                for (Karta karta : naKoho.getVylozeneKarty()) {
+                                for (Karta karta : new ArrayList<>(naKoho.getVylozeneKarty())) {
                                     if(karta.getId() == idKartyCislo){
                                         naKoho.odeberVylozenouKartu((VylozitelnaKarta) karta);
+                                        hra.getOdhazovaciBalicek().vratNahoru(karta);
+                                        break;
                                     }
                                 }
                             }

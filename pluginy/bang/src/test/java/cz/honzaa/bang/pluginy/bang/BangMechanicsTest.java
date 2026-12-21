@@ -236,4 +236,39 @@ public class BangMechanicsTest {
         assertEquals(1, hledi.getEfekt().getBonusDosahu());
         assertEquals(0, hledi.getEfekt().getBonusOdstupu());
     }
+
+    @Test
+    public void testCatBalouOdhozeniVylozeneKartyJdeDoOdhazovacihoBalicku() {
+        Hrac utocnik = mock(Hrac.class);
+        Hrac cil = mock(Hrac.class);
+        when(utocnik.getJmeno()).thenReturn("Utocnik");
+        when(cil.getJmeno()).thenReturn("Cil");
+        when(cil.getId()).thenReturn(2);
+
+        Volcanic volcanic = new Volcanic(mockHra, mockBalicek);
+        List<Karta> vylozene = new ArrayList<>(List.of(volcanic));
+        when(cil.getVylozeneKarty()).thenReturn(vylozene);
+        doAnswer(inv -> {
+            vylozene.remove(inv.getArgument(0));
+            return null;
+        }).when(cil).odeberVylozenouKartu(volcanic);
+
+        @SuppressWarnings("unchecked")
+        Balicek<Karta> odhazovaci = (Balicek<Karta>) mock(Balicek.class);
+        when(mockHra.getOdhazovaciBalicek()).thenReturn(odhazovaci);
+        when(mockHra.getHrajiciHraci()).thenReturn(List.of(utocnik, cil));
+        when(mockHra.getHrac(2)).thenReturn(cil);
+
+        when(mockKomunikator.pozadejOHrace(eq(utocnik), anyList(), anyString(), eq(1), eq(1), eq(true)))
+                .thenReturn(java.util.concurrent.CompletableFuture.completedFuture("2"));
+        when(mockKomunikator.pozadejOKarty(eq(utocnik), anyList(), anyString(), eq(1), eq(1), eq(true)))
+                .thenReturn(java.util.concurrent.CompletableFuture.completedFuture(String.valueOf(volcanic.getId())));
+
+        cz.honzaa.bang.pluginy.bang.karty.CatBalou catBalou = new cz.honzaa.bang.pluginy.bang.karty.CatBalou(mockHra, mockBalicek);
+        assertTrue(catBalou.odehrat(utocnik));
+
+        verify(cil).odeberVylozenouKartu(volcanic);
+        verify(odhazovaci).vratNahoru(volcanic);
+        assertTrue(vylozene.isEmpty());
+    }
 }
