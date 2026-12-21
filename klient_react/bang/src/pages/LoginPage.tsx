@@ -11,8 +11,9 @@ import CookieBar from '../components/CookieBar';
 import Footer from '../components/web/Footer';
 import { translateServerText } from '../modules/gameActions';
 import { useDialog } from '../modules/DialogContext';
+import { DiscordInlineNotice } from '../components/DiscordLink';
 
-export default function LoginPage() {
+export default function LoginPage({ isConnecting = false }: { isConnecting?: boolean }) {
     const { t , i18n} = useTranslation();
     const posthog = usePostHog();
     const { openDialog } = useDialog();
@@ -183,6 +184,8 @@ export default function LoginPage() {
                 <p>
                     {t("Na")} <a href={i18n.language.startsWith("cs") ? "https://bang.honzaa.cz/o-hrach" : "https://bang.honzaa.cz/en/about-games"} target="_blank">{t("link_této_stránce")}</a> {t("si můžete přečíst více.")}
                 </p>
+                {!isConnecting && (
+                <>
                 <div className={css.radioButtonsParent} >
                     {gameToken && gameState.isTokenValid &&
                     <button 
@@ -292,7 +295,26 @@ export default function LoginPage() {
                             </button>
                         </>
                     )}
+                </>
+                )}
                     </div>
+                {isConnecting ? (
+                    <div className={css.box}>
+                        <div className={css.connectingHeader}>
+                            <span className={css.connectingSpinner} aria-hidden="true" />
+                            <h2>{t("Probíhá připojování k serveru...")}</h2>
+                        </div>
+                        <p>
+                            {t("Pokud se tato obrazovka nezmění během několika sekund, zkontroluj prosím připojení k internetu a zda není server vypnutý.")}
+                        </p>
+                        <DiscordInlineNotice
+                            location="connecting_screen"
+                            prefixText={t("discord.connecting_prefix")}
+                            linkText={t("discord.connecting_link")}
+                        />
+                    </div>
+                ) : (
+                <>
                     {worldQuizVisible && import.meta.env.VITE_WORLDQUIZ_AD_ACTIVE !== 'false' ?
                     <div className={css.box} >
                         <div style={{textAlign:"center",fontSize:".8em"}}>
@@ -400,6 +422,8 @@ export default function LoginPage() {
                     
                 </div>
                 : null}
+                </>
+                )}
 
                 <Footer />
 

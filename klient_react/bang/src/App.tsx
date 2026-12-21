@@ -8,7 +8,7 @@ import AfterGamePage from "./pages/AfterGamePage";
 import { useTranslation } from "react-i18next";
 import config from "./config";
 import FullscreenButton from "./components/FullscreenButton";
-import { DiscordInlineNotice, DiscordWatermark } from "./components/DiscordLink";
+import { DiscordWatermark } from "./components/DiscordLink";
 
 // Lazy importy těžkých stránek
 const GamePageWrapper = React.lazy(() => import('./pages/GamePageWrapper'));
@@ -47,7 +47,7 @@ function App() {
             <BeforeGameWaiting />
           )
         ) : (
-          <SafeLoginPage startedConection={gameState.startedConection} />
+          <LoginPage isConnecting={!gameState.startedConection} />
         )}
       </Suspense>
       <DiscordWatermark />
@@ -55,27 +55,5 @@ function App() {
     </>
   );
 }
-
-function SafeLoginPage({ startedConection }: { startedConection: boolean }) {
-  const { t } = useTranslation();
-  if (!startedConection) {
-    return (
-      <WaitingRoom>
-        <h1>{t("Probíhá připojování k serveru...")}</h1>
-        <hr />
-        <p style={{ margin: "10px 0 0" }}>
-          {t("Pokud se tato obrazovka nezmění během několika sekund, zkontroluj prosím připojení k internetu a zda není server vypnutý.")}
-        </p>
-        <DiscordInlineNotice
-          location="connecting_screen"
-          prefixText={t("discord.connecting_prefix")}
-          linkText={t("discord.connecting_link")}
-        />
-      </WaitingRoom>
-    );
-  } else {
-    return <LoginPage />;
-  }
-};
 
 export default App;

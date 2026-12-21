@@ -384,6 +384,13 @@ export const applyMockScenario = (
     openDialog: (dialog: DialogState) => void,
 ) => {
     switch (mockMode) {
+        case "connecting":
+            updateGameState({
+                ...gameStateDefault,
+                startedConection: false,
+            });
+            return;
+
         case "dialog-confirm":
             updateGameState(getDefaultMockLobbyState());
             openDialog({

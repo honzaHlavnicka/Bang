@@ -550,3 +550,39 @@
 .tryBotsButton:active {
     background-color: color-mix(in srgb, var(--border) 22%, transparent);
 }
+
+.connectingHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.connectingHeader h2 {
+    margin: 0;
+}
+
+.connectingSpinner {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 3px solid color-mix(in srgb, var(--border) 30%, transparent);
+    border-top-color: #764300;
+    animation: connectingSpin 0.85s linear infinite;
+}
+
+:global(.darkMode) .connectingSpinner {
+    border-top-color: #4caf50;
+}
+
+@keyframes connectingSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .connectingSpinner {
+        animation-duration: 2.5s;
+    }
+}
