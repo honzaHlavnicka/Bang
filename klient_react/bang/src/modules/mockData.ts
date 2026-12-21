@@ -378,6 +378,8 @@ const getDefaultMockLobbyState = (): GameStateType => ({
     gameTypesAvailable: defaultMockGameTypes,
 });
 
+
+// tento komentář tu je pro jednoduché najití tohohle místa: ?mock=neco
 export const applyMockScenario = (
     mockMode: string | null,
     updateGameState: (next: GameStateType) => void,
