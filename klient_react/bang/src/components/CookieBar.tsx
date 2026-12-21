@@ -10,10 +10,36 @@ interface CookieBarProps {
     onOpen: () => void;
 }
 
+function clearPostHogPersistence() {
+    try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('ph_')) {
+                localStorage.removeItem(key);
+            }
+        }
+    } catch {
+        // Ignorovat chyby přístupu k localStorage
+    }
+    try {
+        const cookies = document.cookie ? document.cookie.split(';') : [];
+        for (const raw of cookies) {
+            const name = raw.split('=')[0]?.trim();
+            if (name && name.startsWith('ph_')) {
+                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${window.location.hostname}`;
+            }
+        }
+    } catch {
+        // Ignorovat chyby přístupu ke cookies
+    }
+}
+
 export default function CookieBar({ open, onClose, onOpen }: CookieBarProps) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const posthog = usePostHog();
     const [showDetails, setShowDetails] = useState(false);
+    const privacyHref = i18n.language?.startsWith("cs") ? "/privacy" : "/en/privacy";
 
     useEffect(() => {
         if (open) {
@@ -62,8 +88,12 @@ export default function CookieBar({ open, onClose, onOpen }: CookieBarProps) {
                         
                         {showDetails && (
                             <div className={styles.detailsContent}>
-                                <strong>{t("Upozornění:")}</strong>{' '}
-                                <span dangerouslySetInnerHTML={{ __html: t("footer.legal_text") }} />
+                                <div dangerouslySetInnerHTML={{ __html: t("cookie_bar.details_html") }} />
+                                <p style={{ margin: "8px 0 0" }}>
+                                    <a href={privacyHref} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", fontWeight: 600 }}>
+                                        {t("cookie_bar.privacy_link")}
+                                    </a>
+                                </p>
                             </div>
                         )}
                     </div>
@@ -73,7 +103,9 @@ export default function CookieBar({ open, onClose, onOpen }: CookieBarProps) {
                             onClick={() => { 
                                 onClose(); 
                                 localStorage.setItem("souhlas", "false"); 
-                                posthog?.capture('consent_declined'); 
+                                posthog?.stopSessionRecording();
+                                posthog?.reset();
+                                clearPostHogPersistence();
                                 posthog?.set_config({ 
                                     persistence: 'memory', 
                                     disable_persistence: true,
@@ -81,7 +113,7 @@ export default function CookieBar({ open, onClose, onOpen }: CookieBarProps) {
                                     autocapture: false,
                                     capture_performance: false
                                 });
-                                posthog?.stopSessionRecording();
+                                posthog?.capture('consent_declined'); 
                             }} 
                             className={styles.btnDecline}
                         >

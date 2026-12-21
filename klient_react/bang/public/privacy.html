@@ -4,9 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ochrana osobních údajů a Podmínky použití | Bang! engine</title>
-    <meta name="description" content="Zásady ochrany osobních údajů (Privacy Policy) a Podmínky použití (Terms of Service) pro herní portál bang.honzaa.cz.">
+    <meta name="description" content="Zásady ochrany osobních údajů (Privacy Policy), přehled technických i analytických cookies a Podmínky použití (Terms of Service) pro herní portál bang.honzaa.cz.">
+    <link rel="alternate" hreflang="cs" href="https://bang.honzaa.cz/privacy">
+    <link rel="alternate" hreflang="en" href="https://bang.honzaa.cz/en/privacy">
+    <link rel="alternate" hreflang="x-default" href="https://bang.honzaa.cz/privacy">
+    <link rel="canonical" href="https://bang.honzaa.cz/privacy">
     <link rel="stylesheet" href="/clanky.css">
-    <script src="/posthog-static.js"></script>
     <script src="/js/utils.js"></script>
     <style>
         .contact-box {
@@ -19,13 +22,19 @@
         .contact-box p {
             margin: 0;
         }
+        .updated-meta {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: -8px;
+            margin-bottom: 20px;
+        }
         h3 {
             border-bottom: 1px solid rgba(0,0,0,0.1);
             padding-bottom: 8px;
             margin-top: 2em;
         }
         ul {
-            margin-bottom: 1.6em;
+            margin-bottom: 1.4em;
             padding-left: 20px;
         }
         li {
@@ -36,6 +45,31 @@
             border-top: 1px dashed rgba(0,0,0,0.2);
             margin: 40px 0;
         }
+        .table-wrap {
+            overflow-x: auto;
+            margin: 16px 0 24px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92em;
+        }
+        th, td {
+            border: 1px solid rgba(0,0,0,0.14);
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: rgba(139, 90, 43, 0.1);
+            font-weight: 600;
+        }
+        code {
+            font-size: 0.9em;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(0,0,0,0.06);
+        }
         @media (prefers-color-scheme: dark) {
             .contact-box {
                 background: rgba(212, 149, 85, 0.08);
@@ -43,6 +77,15 @@
             }
             h3 {
                 border-bottom: 1px solid rgba(255,255,255,0.1);
+            }
+            th, td {
+                border-color: rgba(255,255,255,0.16);
+            }
+            th {
+                background: rgba(212, 149, 85, 0.14);
+            }
+            code {
+                background: rgba(255,255,255,0.1);
             }
         }
     </style>
@@ -54,76 +97,211 @@
         <a href="/bang.html">BANG!</a>
         <a href="/prsi.html">Prší</a>
         <a href="/uno.html">UNO</a>
+        <a href="/en/privacy" style="margin-left: auto;">EN</a>
     </nav>
 
     <div class="container">
         <h1>Ochrana osobních údajů (Privacy Policy)</h1>
-        
+        <p class="updated-meta">Poslední aktualizace: <strong>21. 12. 2026</strong></p>
+
         <div class="contact-box">
-            <p>Provozovatelem této hry je <strong>Jan Hlavnička</strong>.<br>
-            Kontaktovat mě můžete na: <strong>prava@honzaa.cz</strong> (nebo přes <a href="https://github.com/honzaHlavnicka/Bang/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>).</p>
+            <p>Správcem osobních údajů a provozovatelem této hry je <strong>Jan Hlavnička</strong>.<br>
+            Kontakt: <strong>prava@honzaa.cz</strong> (případně pro technické hlášení <a href="https://github.com/honzaHlavnicka/Bang/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>).</p>
         </div>
 
-        <p>Protože si vážím vašeho soukromí, sbírám jen naprosté minimum dat, které je potřeba k tomu, aby hra vůbec fungovala.</p>
+        <p>Respektuji vaše soukromí a zpracovávám pouze nezbytné minimum údajů potřebných pro provoz, bezpečnost a zlepšování hry. Písma, generování QR kódů i obrázky rozhraní jsou hostovány přímo na tomto webu bez zbytečných požadavků na reklamní nebo sledovací služby třetích stran.</p>
 
-        <h3>1. Jak funguje herní server a síť? (Všechno v RAM a ochrana přes Cloudflare)</h3>
-        <p>Můj herní server se nachází v Evropské unii. Pro fungování hry nepotřebuji žádnou trvalou databázi a <strong>na disky (SSD) mého serveru se neukládají vůbec žádná herní data</strong>.</p>
+        <h3>1. Herní server, technické logy a síťová ochrana (Cloudflare)</h3>
+        <p>Herní server běží v Evropské unii a <strong>nepoužívá žádnou databázi uživatelských účtů ani herních dat</strong>.</p>
         <ul>
-            <li><strong>Jak to funguje:</strong> Herní místnosti, přezdívky a kódy pro připojení se drží výhradně v operační paměti (RAM) serveru.</li>
-            <li><strong>Síťové zabezpečení (Cloudflare):</strong> Aby byl server chráněný před útoky, veškerý síťový provoz na webu a do hry běží přes zabezpečený tunel a proxy službu <strong>Cloudflare</strong>. Cloudflare zpracovává technické síťové požadavky (jako je vaše IP adresa), aby mohl hru doručit bezpečně a rychle.</li>
-            <li><strong>Kdy se data mažou:</strong> Jakmile ze hry odejdou všichni hráči (případně po krátké neaktivitě v délce 1 hodiny), celá herní relace se z paměti serveru <strong>okamžitě a nenávratně smaže</strong>.</li>
+            <li><strong>Herní relace pouze v paměti (RAM):</strong> Herní místnosti, zvolené přezdívky a kódy pro připojení existují výhradně v operační paměti (RAM) serveru. Jakmile ze hry odejdou všichni hráči (nebo po 1 hodině neaktivity), celá herní relace se okamžitě a nenávratně smaže.</li>
+            <li><strong>Technické logy serveru:</strong> Pro ochranu před útoky, omezení počtu požadavků (rate limiting) a diagnostiku výpadků vede webový server (nginx) a herní server běžné technické přístupové a chybové logy. Webový server (nginx) v nich může dočasně zaznamenat IP adresu za účelem bezpečnostní ochrany; samotný herní backend za reverzní proxy žádné uživatelské IP adresy trvale neukládá.</li>
+            <li><strong>Cloudflare a předávání mimo EU/EHP:</strong> Síťový provoz na web i do hry prochází přes ochrannou a proxy službu <strong>Cloudflare, Inc.</strong> (USA), která zpracovává síťové požadavky (včetně IP adresy) pro ochranu před DDoS útoky a rychlé doručení obsahu. Předávání technických dat společnosti Cloudflare probíhá v souladu s GDPR na základě <strong>rámce EU–US Data Privacy Framework (DPF)</strong> a <strong>Standardních smluvních doložek (SCC)</strong>.</li>
         </ul>
 
-        <h3>2. Analytika a nahrávání chyb (PostHog)</h3>
-        <p>Abych mohl hru vylepšovat a opravovat chyby, používám analytický nástroj <strong>PostHog</strong> (jehož servery jsou bezpečně v Evropské unii). PostHog sbírá technické údaje (např. typ prohlížeče, přibližnou lokalitu bez přesné adresy a anonymizovanou IP adresu).</p>
-        <p>Součástí je i <strong>nahrávání obrazovky (Session Recording)</strong>. Proč tu je?</p>
+        <h3>2. Analytika, nahrávání chyb a dotazníky (PostHog EU)</h3>
+        <p>Pro sledování stability, odhalování chyb a zlepšování hratelnosti využívám analytický nástroj <strong>PostHog</strong> provozovaný výhradně na serverech v <strong>Evropské unii</strong> (přes vlastní proxy subdoménu). Do analytiky <strong>neposílám vaše herní přezdívky ani hesla</strong>.</p>
         <ul>
-            <li>Jako nezávislý vývojář nemám možnost testovat hru na stovkách různých telefonů a prohlížečů. Nahrávka mi ukáže, kde přesně hra zamrzla, proč nefunguje tlačítko nebo proč spadlo připojení.</li>
-            <li><strong>Úplné soukromí:</strong> Nikdy nenahrávám žádná citlivá data (hesla, osobní údaje).</li>
-            <li><strong>Máte to pod kontrolou:</strong> Nahrávání a analytika jsou <strong>kompletně vypnuté</strong>, dokud je sami nepovolíte v Cookie liště. Pokud souhlas nedáte, nic se nenahrává a můžete normálně hrát.</li>
+            <li><strong>Základní anonymní analytika (probíhá i při nesouhlasu):</strong> I pokud v cookie liště kliknete na <em>„Nesouhlasím“</em> (nebo volbu zatím neprovedete), běží základní anonymní měření v režimu pouze v paměti prohlížeče (<code>persistence: memory</code>). V tomto režimu se <strong>neukládají žádné analytické cookies ani záznamy v LocalStorage</strong>, nedochází ke sledování napříč návštěvami a je kompletně vypnuto nahrávání obrazovky. Slouží výhradně k základnímu přehledu o návštěvnosti, chybách a využívání funkcí na základě oprávněného zájmu (čl. 6 odst. 1 písm. f) GDPR).</li>
+            <li><strong>Podrobnější analytika a nahrávání relací (pouze se souhlasem):</strong> Kliknutím na <em>„Souhlasím“</em> v cookie liště udělujete souhlas (čl. 6 odst. 1 písm. a) GDPR a § 89 odst. 3 zákona č. 127/2005 Sb.) s ukládáním analytických cookies/LocalStorage, automatickým sběrem interakcí, měřením výkonu a <strong>nahráváním obrazovky hry (Session Recording)</strong>, které mi pomáhá odhalovat vizuální chyby a zamrznutí na různých zařízeních.</li>
+            <li><strong>Odvolání souhlasu:</strong> Souhlas můžete kdykoliv odvolat kliknutím na ikonu nastavení soukromí v levém dolním rohu obrazovky a zvolením <em>„Nesouhlasím“</em>. Nahrávání relace se okamžitě zastaví, zavolá se <code>posthog.reset()</code> a dříve uložené analytické cookies a záznamy <code>ph_*</code> se z vašeho prohlížeče vymažou.</li>
+            <li><strong>Hodnocení hry a dobrovolné dotazníky (Surveys):</strong> Po skončení hry nebo v rozhraní se vám může zobrazit dobrovolné hodnocení (hvězdičky) nebo krátký dotazník zpracovávaný přes PostHog EU. Účast je čistě dobrovolná; do textového pole prosím nezadávejte žádné osobní údaje. <strong>Upozornění:</strong> Anonymizované a agregované výsledky dotazníků nebo obecné neidentifikovatelné citace z vašich připomínek mohou být zveřejněny (např. na webu, Discordu či sociálních sítích pro informování komunity o vývoji hry).</li>
         </ul>
 
-        <h3>3. Dobrovolné dary (QR kódy a Finanční úřad)</h3>
-        <p>Pokud se rozhodnete podpořit provoz hry a serveru finančním darem přes QR kód:</p>
+        <h3>3. Přehled technických úložišť a analytických cookies</h3>
+        <p>Web nepoužívá žádné reklamní ani marketingové cookies třetích stran. Níže je přesný seznam položek ukládaných ve vašem prohlížeči:</p>
+
+        <h4>A. Technická úložiště (nezbytná pro fungování — nevyžadují souhlas)</h4>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Název klíče</th>
+                        <th>Úložiště</th>
+                        <th>Účel</th>
+                        <th>Doba uložení</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>gameToken</code></td>
+                        <td>LocalStorage &amp; SessionStorage</td>
+                        <td>Bezpečné znovupřipojení do rozehrané partie po obnovení stránky nebo výpadku internetu.</td>
+                        <td>Do skončení hry / vypršení platnosti na serveru (max. 1 hodina neaktivity)</td>
+                    </tr>
+                    <tr>
+                        <td><code>i18nextLng</code></td>
+                        <td>LocalStorage</td>
+                        <td>Zapamatování zvoleného jazyka rozhraní (čeština / angličtina).</td>
+                        <td>Trvale do smazání v prohlížeči</td>
+                    </tr>
+                    <tr>
+                        <td><code>darkMode</code></td>
+                        <td>LocalStorage</td>
+                        <td>Zapamatování zvoleného světlého nebo tmavého režimu.</td>
+                        <td>Trvale do smazání v prohlížeči</td>
+                    </tr>
+                    <tr>
+                        <td><code>savedName</code></td>
+                        <td>LocalStorage</td>
+                        <td>Předvyplnění vámi zvolené herní přezdívky při dalším vstupu do lobby.</td>
+                        <td>Trvale do smazání v prohlížeči</td>
+                    </tr>
+                    <tr>
+                        <td><code>souhlas</code></td>
+                        <td>LocalStorage</td>
+                        <td>Uložení vaší volby v cookie liště (<code>true</code> / <code>false</code>), aby se lišta neotevírala znovu.</td>
+                        <td>Trvale do změny volby nebo smazání v prohlížeči</td>
+                    </tr>
+                    <tr>
+                        <td><code>autoreturn</code>, <code>autoconnect</code>, <code>autoStartWithBots</code></td>
+                        <td>SessionStorage</td>
+                        <td>Pomocné příznaky pro dokončení automatického přepojení do hry, odvety nebo spuštění hry proti botům.</td>
+                        <td>Pouze po dobu dané akce / zavření záložky</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h4>B. Analytické cookies a úložiště (aktivní pouze po kliknutí na „Souhlasím“)</h4>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Název / prefix</th>
+                        <th>Poskytovatel &amp; úložiště</th>
+                        <th>Účel</th>
+                        <th>Doba uložení</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>ph_*_posthog</code></td>
+                        <td>PostHog EU (Cookie &amp; LocalStorage)</td>
+                        <td>Rozlišení relací, podrobnější analytika používání, měření výkonu a propojení nahrávek chybových relací (Session Recording).</td>
+                        <td>Standardně až 365 dní, nebo okamžitě smazáno při odvolání souhlasu (<em>„Nesouhlasím“</em>)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>4. Dobrovolné dary (pokud stránka aktuálně přijímá dary)</h3>
+        <p>Pokud je na webu aktuálně aktivní možnost podpořit provoz hry a serveru dobrovolným finančním darem (např. převodem na bankovní účet přes QR kód):</p>
         <ul>
-            <li>Na mém bankovním účtu uvidím vaše číslo účtu, jméno majitele účtu, částku a případně zprávu pro příjemce.</li>
-            <li>Tyto údaje vidím pouze já jako majitel účtu a slouží mi výhradně pro kontrolu, že platba dorazila. Nikam je dál neposílám, neprodávám ani je aktivně nezveřejňuji.</li>
-            <li><strong>Zákonná výjimka:</strong> Přestože jsou tyto drobné dary osvobozeny od daně z příjmů, bankovní výpisy musím uchovávat pro své účetnictví. V případě oficiální kontroly (např. ze strany Finančního úřadu nebo banky) mohou být tyto výpisy s vaším jménem a číslem účtu předloženy ke kontrole státním orgánům.</li>
+            <li>Při bankovním převodu se na výpisu mého bankovního účtu zobrazí číslo vašeho účtu, jméno majitele účtu, částka a případná zpráva pro příjemce.</li>
+            <li>Tyto údaje slouží výhradně k evidenci došlé podpory a nejsou nikomu prodávány ani zveřejňovány.</li>
+            <li>Údaje o převodu zůstávají v historii bankovního účtu po dobu vyžadovanou bankou a platnými daňovými či právními předpisy České republiky a v případě zákonné kontroly mohou být předloženy příslušným státním orgánům (např. finanční správě).</li>
         </ul>
 
-        <h3>Vaše práva (GDPR)</h3>
-        <p>I když o vás z herního serveru nic neukládám, podle legislativy máte právo vědět, jaká data zpracovávám. Pokud jste schválili cookies a chcete, abych z PostHogu smazal historii spojenou s vaší herní přezdívkou, napište mi na kontakt uvedený výše a já to obratem vyřeším.</p>
+        <h3>5. Přehled právních základů a dob uchování (čl. 13 GDPR)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Účel zpracování</th>
+                        <th>Právní základ (GDPR)</th>
+                        <th>Doba uchování</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Provoz herní relace v paměti RAM a funkční úložiště v prohlížeči</td>
+                        <td>Plnění služby vyžádané uživatelem (čl. 6 odst. 1 písm. b) a § 89 odst. 3 ZEK)</td>
+                        <td>Po dobu trvání hry (max. 1 hodina neaktivity v RAM)</td>
+                    </tr>
+                    <tr>
+                        <td>Síťová bezpečnost, ochrana proti DDoS (Cloudflare) a technické logy (nginx)</td>
+                        <td>Oprávněný zájem na bezpečnosti a dostupnosti služby (čl. 6 odst. 1 písm. f))</td>
+                        <td>Standardní krátkodobá rotace logů (obvykle 14–30 dní)</td>
+                    </tr>
+                    <tr>
+                        <td>Základní anonymní cookieless analytika (režim v paměti)</td>
+                        <td>Oprávněný zájem na měření stability a chybovosti hry (čl. 6 odst. 1 písm. f))</td>
+                        <td>Agregovaná a anonymní data v PostHog EU (obvykle až 12 měsíců)</td>
+                    </tr>
+                    <tr>
+                        <td>Podrobnější analytika (cookies) a Session Recording</td>
+                        <td>Výslovný souhlas uživatele (čl. 6 odst. 1 písm. a) a § 89 odst. 3 ZEK)</td>
+                        <td>Do odvolání souhlasu; nahrávky relací se v PostHogu automaticky mažou (typicky do 30–90 dní)</td>
+                    </tr>
+                    <tr>
+                        <td>Dobrovolné dotazníky a hodnocení po hře</td>
+                        <td>Dobrovolná aktivita / souhlas uživatele (čl. 6 odst. 1 písm. a))</td>
+                        <td>Po dobu vyhodnocení a rozvoje hry (v anonymizované podobě neomezeně)</td>
+                    </tr>
+                    <tr>
+                        <td>Evidence dobrovolných bankovních darů (pokud jsou přijímány)</td>
+                        <td>Plnění právních povinností (čl. 6 odst. 1 písm. c))</td>
+                        <td>Po dobu stanovenou daňovými a bankovními předpisy ČR</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>6. Vaše práva podle GDPR</h3>
+        <p>V souvislosti se zpracováním osobních údajů máte následující práva:</p>
+        <ul>
+            <li><strong>Právo na přístup (čl. 15 GDPR):</strong> získat potvrzení, zda a jaké osobní údaje o vás zpracovávám.</li>
+            <li><strong>Právo na opravu (čl. 16 GDPR):</strong> požádat o opravu nepřesných údajů.</li>
+            <li><strong>Právo na výmaz („právo být zapomenut“, čl. 17 GDPR):</strong> požádat o smazání údajů, pokud už nejsou potřebné nebo odvoláte souhlas.</li>
+            <li><strong>Právo na omezení zpracování (čl. 18 GDPR)</strong> a <strong>právo na přenositelnost údajů (čl. 20 GDPR)</strong> u údajů zpracovávaných na základě souhlasu či smlouvy.</li>
+            <li><strong>Právo vznést námitku (čl. 21 GDPR):</strong> proti zpracování založenému na oprávněném zájmu (včetně anonymní analytiky).</li>
+            <li><strong>Právo kdykoliv odvolat souhlas (čl. 7 odst. 3 GDPR):</strong> jednoduše v nastavení soukromí v levém dolním rohu obrazovky, aniž by tím byla dotčena zákonnost dřívějšího zpracování.</li>
+            <li><strong>Právo podat stížnost u dozorového úřadu (čl. 77 GDPR):</strong> pokud se domníváte, že zpracování porušuje právní předpisy, můžete podat stížnost u <strong>Úřadu pro ochranu osobních údajů (ÚOOÚ)</strong>, Pplk. Sochora 27, 170 00 Praha 7, <a href="https://uoou.gov.cz" target="_blank" rel="noopener noreferrer">uoou.gov.cz</a>.</li>
+        </ul>
+        <p>Pro uplatnění svých práv mě kontaktujte na <strong>prava@honzaa.cz</strong>.</p>
 
         <hr>
 
         <h2>Podmínky použití (Terms of Service)</h2>
-        <p>Tyto podmínky upravují pravidla pro používání této hry. Vstupem do hry s těmito pravidly souhlasíte. Pokud s nimi nesouhlasíte, hru prosím nepoužívejte.</p>
+        <p>Tyto podmínky upravují pravidla pro používání webu <strong>bang.honzaa.cz</strong> a souvisejících herních serverů. Vstupem do hry s těmito pravidly souhlasíte. Pokud s nimi nesouhlasíte, hru prosím nepoužívejte.</p>
 
-        <h3>1. Jak hra funguje a vyloučení odpovědnosti („Tak, jak je“)</h3>
+        <h3>1. Fungování služby a omezení odpovědnosti („Tak, jak je“)</h3>
         <ul>
-            <li><strong>Bez záruk:</strong> Tato hra je poskytována <strong>„tak, jak je“ (as is)</strong> a <strong>„podle dostupnosti“</strong>. Jako autor hry nedávám žádné záruky ohledně její funkčnosti, dostupnosti, bezchybnosti nebo spolehlivosti.</li>
-            <li><strong>Omezení odpovědnosti:</strong> Nenesu žádnou odpovědnost za jakékoliv přímé či nepřímé škody, ztráty dat, výpadky spojení nebo jiné komplikace, které by vám mohly v souvislosti s používáním hry vzniknout.</li>
-            <li><strong>Právo na změnu a smazání:</strong> Vyhrazuji si právo hru, herní servery nebo jakoukoliv její část kdykoliv upravit, dočasně pozastavit, trvale smazat nebo vypnout, a to i bez předchozího upozornění a bez udání důvodu.</li>
+            <li><strong>Bez záruk:</strong> Tato hra je nekomerční osobní projekt poskytovaný <strong>„tak, jak je“ (as is)</strong> a <strong>„podle dostupnosti“</strong>, bez jakýchkoliv záruk dostupnosti, bezchybnosti či nepřerušeného provozu.</li>
+            <li><strong>Omezení odpovědnosti:</strong> V maximálním rozsahu povoleném platnými právními předpisy České republiky nenesu odpovědnost za přímé ani nepřímé škody, ztráty dat, výpadky spojení nebo jiné komplikace vzniklé v souvislosti s používáním hry.</li>
+            <li><strong>Právo na změnu a ukončení:</strong> Vyhrazuji si právo hru, herní servery nebo jakoukoliv jejich část kdykoliv upravit, dočasně pozastavit, trvale smazat nebo vypnout bez předchozího upozornění.</li>
+            <li><strong>Rozhodné právo:</strong> Tyto podmínky se řídí právním řádem České republiky.</li>
         </ul>
 
-        <h3>2. Zdrojový kód a licence (GitHub)</h3>
+        <h3>2. Autorská práva, ochranné známky a licence</h3>
         <ul>
-            <li><strong>Open source kód:</strong> Zdrojový kód této hry je veřejně dostupný na mém GitHubu.</li>
-            <li><strong>Licence:</strong> Práva a povinnosti týkající se nakládání se zdrojovým kódem, jeho modifikací a další distribuce se řídí výhradně licencí, jejíž znění najdete na mém <a href="https://github.com/honzaHlavnicka/Bang/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GitHubu</a>.</li>
-            <li><strong>Grafika a obsah:</strong> Upozorňuji, že tato licence se vztahuje na kód, nikoliv nutně na herní grafiku, značku, loga nebo jiné prvky, které mohou být chráněny autorským právem jako mé duševní vlastnictví (případně licencovány od třetích stran).</li>
+            <li><strong>Původ projektu:</strong> Původní verze tohoto projektu vznikla jako školní dílo na Gymnáziu, Praha 6, Arabská 14, v roce 2026.</li>
+            <li><strong>Nekomerční fanouškovský projekt a ochranné známky:</strong> Tento web je nekomerční fanouškovský a osobní projekt a není nijak spojen s původními vydavateli her. <strong>BANG!®</strong> je registrovaná ochranná známka společnosti daVinci Editrice S.r.l. (dV Giochi), v ČR vydává ALBI Česká republika a.s. <strong>UNO®</strong> je registrovaná ochranná známka společnosti Mattel, Inc. Veškerá autorská práva k ilustracím karet, názvům a původním herním mechanismům patří jejich příslušným majitelům.</li>
+            <li><strong>Open-source kód a licence:</strong> Vlastní zdrojový kód projektu je veřejně dostupný na GitHubu a nakládání s ním, jeho úpravy a distribuce se řídí licencí v souboru <a href="https://github.com/honzaHlavnicka/Bang/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>.</li>
+            <li><strong>Grafika a ikony třetích stran:</strong> Licence kódu se nevztahuje na autorsky chráněnou herní grafiku, značky, loga ani prvky třetích stran. Použité ikony ohně: <a href="https://www.flaticon.com/free-icons/fire" title="fire icons" target="_blank" rel="noopener noreferrer">Freepik – Flaticon</a>. Připojením ke hře souhlasíte s tím, že nebudete bez výslovného souhlasu stahovat ani dále šířit obrázky či jiný autorsky chráněný obsah z tohoto webu.</li>
         </ul>
 
         <h3>3. Zásady chování a zákaz přetěžování (Fair Play)</h3>
-        <p>Při používání hry se zavazujete chovat slušně a ohleduplně k ostatním i k samotnému technickému zázemí:</p>
         <ul>
-            <li><strong>Zákaz přetěžování serveru:</strong> Je přísně zakázáno provádět jakékoliv aktivity, které by mohly přetížit, poškodit nebo vyřadit z provozu herní server (např. DDoS útoky, automatizované spamování požadavků, zneužívání chyb systému k zahlcení paměti RAM atd.).</li>
-            <li><strong>Zákaz cheatování:</strong> Hru hrajte fér. Jakékoliv zneužívání chyb (exploitů) nebo používání externích programů k získání výhody je zakázáno.</li>
-            <li><strong>Zásady slušného chování:</strong> Při volbě herních přezdívek nepoužívejte vulgární, urážlivé, rasistické nebo jinak nevhodné výrazy.</li>
-            <li><strong>Trest za porušení:</strong> Pokud tato pravidla porušíte, vyhrazuji si právo vám přístup ke hře okamžitě zablokovat (např. zabanováním IP adresy) nebo smazat vaši herní relaci.</li>
+            <li><strong>Zákaz přetěžování serveru:</strong> Je zakázáno provádět aktivity, které mohou přetížit, poškodit nebo vyřadit server z provozu (např. DDoS útoky, automatizované spamování požadavků, zneužívání chyb k zahlcení RAM).</li>
+            <li><strong>Zákaz cheatování:</strong> Zneužívání chyb (exploitů) nebo používání nepovolených automatizačních nástrojů k získání výhody je zakázáno.</li>
+            <li><strong>Slušné chování:</strong> Při volbě přezdívek a v jakékoli interakci nepoužívejte vulgární, urážlivé, rasistické či nezákonné výrazy a dodržujte zákony České republiky.</li>
+            <li><strong>Opatření při porušení:</strong> Při porušení pravidel si vyhrazuji právo přístup okamžitě zablokovat nebo ukončit herní relaci.</li>
         </ul>
 
         <h3>4. Věk hráčů</h3>
-        <p>Hra je určena pro uživatele starší <strong>15 let</strong>. Pokud nesplňujete tento věkový limit, můžete hru hrát pouze se souhlasem svých rodičů nebo zákonných zástupců.</p>
+        <p>Hra je určena pro uživatele starší <strong>15 let</strong> (věk digitálního souhlasu v České republice, případně příslušný věkový limit v zemi uživatele). Mladší uživatelé mohou hru používat pouze se souhlasem svých rodičů nebo zákonných zástupců.</p>
     </div>
 </body>
 </html>

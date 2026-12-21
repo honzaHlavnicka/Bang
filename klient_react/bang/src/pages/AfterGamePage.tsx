@@ -82,7 +82,7 @@ export default function AfterGamePage(){
                     </div>
                     {import.meta.env.VITE_WORLDQUIZ_AD_ACTIVE !== 'false' && (
                     <div className={css.content}>
-                        <h2><img src="https://world-quiz.com/newlogo.webp" alt="World quiz!" width={50} height={50} style={{ verticalAlign: "middle", marginRight: "8px" }} /> World quiz</h2>
+                        <h2><img src="/img/world-quiz-logo.webp" alt="World quiz!" width={50} height={50} style={{ verticalAlign: "middle", marginRight: "8px" }} /> World quiz</h2>
                         <a 
                             href={"https://world-quiz.com/" + language + "/game/flags/europe" + "?utm_source=bang.honzaa.cz&utm_medium=referral&utm_campaign=bang&utm_campaign=po_dohrani_bangu_obrazek"} 
                             target="_blank"

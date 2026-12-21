@@ -110,11 +110,12 @@ JAZYKY.forEach(lang => {
             text: preklady.cookie_bar?.text || '',
             show_details: preklady.cookie_bar?.show_details || '',
             hide_details: preklady.cookie_bar?.hide_details || '',
-            legal_text: preklady.footer?.legal_text || '',
+            details_html: preklady.cookie_bar?.details_html || '',
+            privacy_link: preklady.cookie_bar?.privacy_link || '',
+            privacy_href: lang === 'cs' ? '/privacy' : '/en/privacy',
             agree: preklady.Souhlasím || preklady['Souhlasím'] || '',
             decline: preklady.Nesouhlasím || preklady['Nesouhlasím'] || '',
-            settings: preklady['Nastavení soukromí'] || '',
-            warning: preklady['Upozornění:'] || ''
+            settings: preklady['Nastavení soukromí'] || ''
         };
     }
 });

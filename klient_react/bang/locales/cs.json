@@ -211,10 +211,12 @@
     "si můžete přečíst více.": "si můžete přečíst více.",
     "itch.io": "itch.io",
     "cookie_bar": {
-        "title": "Nastavení soukromí a herních dat",
-        "text": "Pro bezproblémový chod hry ukládáme nezbytná technická data (pro znovupřipojení a jazyk). Pro vylepšování hry využíváme analytické nástroje v rámci EU. Standardně sbíráme pouze anonymní data. Udělením souhlasu nám pomůžete s vývojem povolením podrobnější analytiky a nahrávání chybových relací.",
-        "show_details": "Zobrazit podrobnosti a právní upozornění",
-        "hide_details": "Skrýt podrobnosti a právní upozornění"
+        "title": "Nastavení soukromí a cookies",
+        "text": "Pro chod hry ukládáme nezbytná technická data (znovupřipojení, jazyk, motiv, přezdívku a tuto volbu). Základní anonymní analytika bez cookies probíhá i bez souhlasu. Kliknutím na „Souhlasím“ povolíte podrobnější analytiku (cookies) a nahrávání relací pro hledání chyb (PostHog v EU).",
+        "show_details": "Zobrazit podrobnosti",
+        "hide_details": "Skrýt podrobnosti",
+        "details_html": "<strong>Technická úložiště (vždy aktivní):</strong> nezbytné položky v LocalStorage/SessionStorage pro fungování hry (kód znovupřipojení, zvolený jazyk, tmavý režim, uložená přezdívka a uložení této volby).<br><br><strong>Anonymní analytika (i při nesouhlasu):</strong> základní měření stability a používání bez cookies a bez ukládání do prohlížeče (režim pouze v paměti, PostHog EU).<br><br><strong>Podrobnější analytika a nahrávání relací (pouze se souhlasem):</strong> analytické cookies/LocalStorage a nahrávání obrazovky hry pro odhalování chyb. Souhlas můžete kdykoliv odvolat ikonou vlevo dole.",
+        "privacy_link": "Zobrazit kompletní zásady a tabulku cookies →"
     },
     "Připoj se naskenováním!": "Připoj se naskenováním!",
     "Zobrazit QR kód": "Zobrazit QR kód",

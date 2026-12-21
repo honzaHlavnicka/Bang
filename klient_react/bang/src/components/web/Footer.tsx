@@ -1,4 +1,4 @@
-import { t } from "i18next";
+import { useTranslation } from "react-i18next";
 import css from "../../styles/loginPage.module.css";
 import DonateModal from "../DonateModal";
 import { DISCORD_INVITE_URL } from "../DiscordLink";
@@ -6,7 +6,9 @@ import { useState } from "react";
 
 
 export default function Footer() {
+    const { t, i18n } = useTranslation();
     const [donateOpen, setDonateOpen] = useState(false);
+    const privacyHref = i18n.language?.startsWith("cs") ? "/privacy" : "/en/privacy";
 
     return (
     <>
@@ -26,7 +28,7 @@ export default function Footer() {
                     <span className={css.separator}>•</span>
                     <a href="https://honzaa.itch.io/card-games" target="_blank" rel="noopener noreferrer">{t("itch.io")}</a>
                     <span className={css.separator}>•</span>
-                    <a href="/privacy" target="_blank" rel="noopener noreferrer">{t("Podmínky a soukromí")}</a>
+                    <a href={privacyHref} target="_blank" rel="noopener noreferrer">{t("Podmínky a soukromí")}</a>
                     <span className={css.separator}>•</span>
                     {import.meta.env.VITE_DONATE_ACTIVE !== 'false' && <button onClick={() => setDonateOpen(true)} className={css.linkButton}>{t("Podpořit")}</button>}
                 </nav>

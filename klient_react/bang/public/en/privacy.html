@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy &amp; Terms of Service | Bang! engine</title>
+    <meta name="description" content="Privacy Policy, technical and analytical cookie tables, and Terms of Service for the bang.honzaa.cz online card game portal.">
+    <link rel="alternate" hreflang="cs" href="https://bang.honzaa.cz/privacy">
+    <link rel="alternate" hreflang="en" href="https://bang.honzaa.cz/en/privacy">
+    <link rel="alternate" hreflang="x-default" href="https://bang.honzaa.cz/privacy">
+    <link rel="canonical" href="https://bang.honzaa.cz/en/privacy">
+    <link rel="stylesheet" href="/clanky.css">
+    <script src="/js/utils.js"></script>
+    <style>
+        .contact-box {
+            background: rgba(139, 90, 43, 0.08);
+            border-left: 4px solid var(--btn-bg);
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .contact-box p {
+            margin: 0;
+        }
+        .updated-meta {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: -8px;
+            margin-bottom: 20px;
+        }
+        h3 {
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            padding-bottom: 8px;
+            margin-top: 2em;
+        }
+        ul {
+            margin-bottom: 1.4em;
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 0.5em;
+        }
+        hr {
+            border: none;
+            border-top: 1px dashed rgba(0,0,0,0.2);
+            margin: 40px 0;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            margin: 16px 0 24px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92em;
+        }
+        th, td {
+            border: 1px solid rgba(0,0,0,0.14);
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: rgba(139, 90, 43, 0.1);
+            font-weight: 600;
+        }
+        code {
+            font-size: 0.9em;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(0,0,0,0.06);
+        }
+        @media (prefers-color-scheme: dark) {
+            .contact-box {
+                background: rgba(212, 149, 85, 0.08);
+                border-left: 4px solid var(--btn-bg);
+            }
+            h3 {
+                border-bottom: 1px solid rgba(255,255,255,0.1);
+            }
+            th, td {
+                border-color: rgba(255,255,255,0.16);
+            }
+            th {
+                background: rgba(212, 149, 85, 0.14);
+            }
+            code {
+                background: rgba(255,255,255,0.1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/en/">🎮 Game Lobby</a>
+        <a href="/en/about-games">Home</a>
+        <a href="/en/bang.html">BANG!</a>
+        <a href="/en/prsi.html">Prší</a>
+        <a href="/en/uno.html">UNO</a>
+        <a href="/privacy" style="margin-left: auto;">CS</a>
+    </nav>
+
+    <div class="container">
+        <h1>Privacy Policy</h1>
+        <p class="updated-meta">Last updated: <strong>December 21, 2026</strong></p>
+
+        <div class="contact-box">
+            <p>The data controller and operator of this game is <strong>Jan Hlavnička</strong>.<br>
+            Contact: <strong>prava@honzaa.cz</strong> (or for technical reports via <a href="https://github.com/honzaHlavnicka/Bang/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>).</p>
+        </div>
+
+        <p>I value your privacy and process only the minimum data necessary to operate, secure, and improve the game. Fonts, QR code generation, and interface assets are self-hosted directly on this site without unnecessary requests to third-party ad or tracking CDNs.</p>
+
+        <h3>1. Game Server, Technical Logs, and Network Protection (Cloudflare)</h3>
+        <p>The game server is hosted within the European Union and <strong>does not use any database for user accounts or game data</strong>.</p>
+        <ul>
+            <li><strong>Game sessions strictly in RAM:</strong> Game rooms, chosen nicknames, and join codes are held exclusively in server memory (RAM). Once all players leave a room (or after 1 hour of inactivity), the entire session is immediately and permanently deleted from memory.</li>
+            <li><strong>Technical server logs:</strong> To protect against abuse, enforce rate limits, and diagnose outages, the web server (nginx) and game server keep standard technical access and error logs. The web server (nginx) may temporarily record IP addresses for security and rate-limiting purposes; the game backend itself sits behind a reverse proxy and does not persist user IP addresses in a database.</li>
+            <li><strong>Cloudflare &amp; transfers outside the EU/EEA:</strong> Network traffic to the website and game passes through <strong>Cloudflare, Inc.</strong> (USA) for DDoS mitigation and fast, secure delivery. Cloudflare processes technical network requests (including IP addresses). Any transfer of technical data to Cloudflare takes place in compliance with GDPR under the <strong>EU–US Data Privacy Framework (DPF)</strong> and <strong>Standard Contractual Clauses (SCC)</strong>.</li>
+        </ul>
+
+        <h3>2. Analytics, Session Recording, and Surveys (PostHog EU)</h3>
+        <p>To monitor stability, fix bugs, and improve gameplay, I use <strong>PostHog</strong> hosted exclusively on servers in the <strong>European Union</strong> (proxied through my own subdomain). <strong>Your game nicknames and passwords are never sent to analytics.</strong></p>
+        <ul>
+            <li><strong>Basic anonymous analytics (runs even if you decline):</strong> Even if you click <em>"I disagree"</em> in the cookie banner (or have not made a choice yet), basic anonymous metrics run strictly in browser memory (<code>persistence: memory</code>). No analytical cookies or LocalStorage entries are written, users are not tracked across visits, and session recording is completely disabled. This is based on legitimate interest (Art. 6(1)(f) GDPR) to ensure stability and understand basic feature usage.</li>
+            <li><strong>Detailed analytics &amp; Session Recording (only with your consent):</strong> Clicking <em>"I agree"</em> in the cookie banner grants consent (Art. 6(1)(a) GDPR and applicable ePrivacy rules) for analytical cookies/LocalStorage, autocapture, performance metrics, and <strong>Session Recording</strong> of gameplay UI to help reproduce bugs across devices.</li>
+            <li><strong>Withdrawing consent:</strong> You can withdraw consent at any time by clicking the privacy icon in the bottom-left corner and choosing <em>"I disagree"</em>. Session recording stops immediately, <code>posthog.reset()</code> is called, and previously stored <code>ph_*</code> cookies and LocalStorage entries are deleted from your browser.</li>
+            <li><strong>Game ratings &amp; voluntary surveys:</strong> After a game or within the interface, you may see a voluntary star rating or short feedback survey processed via PostHog EU. Participation is completely optional; please do not enter personal data into free-text fields. <strong>Notice:</strong> Anonymized/aggregated survey results or non-identifying quotes from feedback may be published (e.g., on the website, Discord, or social media to share updates with the community).</li>
+        </ul>
+
+        <h3>3. Technical Storage &amp; Analytical Cookie Tables</h3>
+        <p>This website does not use any marketing or advertising cookies. Below is the complete list of items stored in your browser:</p>
+
+        <h4>A. Technical / Essential Storage (always active — no consent required)</h4>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Key name</th>
+                        <th>Storage</th>
+                        <th>Purpose</th>
+                        <th>Retention</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>gameToken</code></td>
+                        <td>LocalStorage &amp; SessionStorage</td>
+                        <td>Allows seamless reconnection to an active game after a page reload or connection drop.</td>
+                        <td>Until the game ends / expires on server (max. 1 hour of inactivity)</td>
+                    </tr>
+                    <tr>
+                        <td><code>i18nextLng</code></td>
+                        <td>LocalStorage</td>
+                        <td>Remembers your selected interface language (Czech / English).</td>
+                        <td>Persistent until cleared in browser</td>
+                    </tr>
+                    <tr>
+                        <td><code>darkMode</code></td>
+                        <td>LocalStorage</td>
+                        <td>Remembers your chosen light or dark theme preference.</td>
+                        <td>Persistent until cleared in browser</td>
+                    </tr>
+                    <tr>
+                        <td><code>savedName</code></td>
+                        <td>LocalStorage</td>
+                        <td>Pre-fills your chosen player nickname when returning to the lobby.</td>
+                        <td>Persistent until cleared in browser</td>
+                    </tr>
+                    <tr>
+                        <td><code>souhlas</code></td>
+                        <td>LocalStorage</td>
+                        <td>Stores your cookie banner choice (<code>true</code> / <code>false</code>) so the banner does not reappear.</td>
+                        <td>Persistent until changed or cleared in browser</td>
+                    </tr>
+                    <tr>
+                        <td><code>autoreturn</code>, <code>autoconnect</code>, <code>autoStartWithBots</code></td>
+                        <td>SessionStorage</td>
+                        <td>Temporary flags to complete auto-rejoin, rematch switching, or quick bot-game launch.</td>
+                        <td>Cleared immediately after action or when the tab closes</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h4>B. Analytical Cookies &amp; Storage (active only after clicking "I agree")</h4>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name / Prefix</th>
+                        <th>Provider &amp; Storage</th>
+                        <th>Purpose</th>
+                        <th>Retention</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>ph_*_posthog</code></td>
+                        <td>PostHog EU (Cookie &amp; LocalStorage)</td>
+                        <td>Session continuity, detailed usage analytics, performance metrics, and linking Session Recordings for bug debugging.</td>
+                        <td>Up to 365 days by default, or deleted immediately when withdrawing consent (<em>"I disagree"</em>)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>4. Voluntary Donations (if currently accepted)</h3>
+        <p>If the website currently provides an option to support server and hosting costs via voluntary bank donations (e.g., via QR bank transfer):</p>
+        <ul>
+            <li>The bank statement will display your account number, account holder name, amount, and any optional payment note.</li>
+            <li>These details are used solely to verify incoming support and are never sold or published.</li>
+            <li>Transfer details remain in bank transaction history for the period required by the bank and applicable Czech tax/legal regulations, and may be provided to competent public authorities if legally required.</li>
+        </ul>
+
+        <h3>5. Summary of Legal Bases &amp; Retention Periods (Art. 13 GDPR)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Purpose</th>
+                        <th>Legal Basis (GDPR)</th>
+                        <th>Retention Period</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Running multiplayer sessions in RAM &amp; essential browser storage</td>
+                        <td>Performance of user-requested service (Art. 6(1)(b) &amp; ePrivacy essential exemption)</td>
+                        <td>Duration of the game (max. 1 hour of inactivity in RAM)</td>
+                    </tr>
+                    <tr>
+                        <td>Network security, DDoS protection (Cloudflare) &amp; technical logs (nginx)</td>
+                        <td>Legitimate interest in security and availability (Art. 6(1)(f))</td>
+                        <td>Standard short-term log rotation (typically 14–30 days)</td>
+                    </tr>
+                    <tr>
+                        <td>Basic anonymous cookieless analytics (in-memory mode)</td>
+                        <td>Legitimate interest in stability and error monitoring (Art. 6(1)(f))</td>
+                        <td>Aggregated anonymous metrics in PostHog EU (typically up to 12 months)</td>
+                    </tr>
+                    <tr>
+                        <td>Detailed analytics (cookies) &amp; Session Recording</td>
+                        <td>Explicit user consent (Art. 6(1)(a) &amp; ePrivacy)</td>
+                        <td>Until consent is withdrawn; session recordings auto-expire in PostHog (typically 30–90 days)</td>
+                    </tr>
+                    <tr>
+                        <td>Voluntary surveys &amp; post-game ratings</td>
+                        <td>Voluntary participation / user consent (Art. 6(1)(a))</td>
+                        <td>For evaluation and game improvement (indefinitely in anonymized form)</td>
+                    </tr>
+                    <tr>
+                        <td>Records of voluntary bank donations (if accepted)</td>
+                        <td>Compliance with legal obligations (Art. 6(1)(c))</td>
+                        <td>For the statutory period under Czech tax and banking laws</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>6. Your Rights under GDPR</h3>
+        <p>With respect to your personal data, you have the following rights:</p>
+        <ul>
+            <li><strong>Right of access (Art. 15 GDPR):</strong> to obtain confirmation as to whether and what personal data is being processed.</li>
+            <li><strong>Right to rectification (Art. 16 GDPR):</strong> to request correction of inaccurate data.</li>
+            <li><strong>Right to erasure ("right to be forgotten", Art. 17 GDPR):</strong> to request deletion when data is no longer needed or consent is withdrawn.</li>
+            <li><strong>Right to restriction of processing (Art. 18 GDPR)</strong> and <strong>right to data portability (Art. 20 GDPR)</strong> where applicable.</li>
+            <li><strong>Right to object (Art. 21 GDPR):</strong> to processing based on legitimate interest (including anonymous analytics).</li>
+            <li><strong>Right to withdraw consent at any time (Art. 7(3) GDPR):</strong> directly via the privacy icon in the bottom-left corner, without affecting the lawfulness of prior processing.</li>
+            <li><strong>Right to lodge a complaint with a supervisory authority (Art. 77 GDPR):</strong> you may lodge a complaint with your local EU data protection authority or with the Czech supervisory authority — <strong>Office for Personal Data Protection (ÚOOÚ)</strong>, Pplk. Sochora 27, 170 00 Prague 7, Czech Republic, <a href="https://uoou.gov.cz" target="_blank" rel="noopener noreferrer">uoou.gov.cz</a>.</li>
+        </ul>
+        <p>To exercise any of your rights, contact me at <strong>prava@honzaa.cz</strong>.</p>
+
+        <hr>
+
+        <h2>Terms of Service</h2>
+        <p>These Terms govern your use of <strong>bang.honzaa.cz</strong> and its game servers. By entering the game, you agree to these rules. If you do not agree, please do not use the service.</p>
+
+        <h3>1. Service Operation &amp; Limitation of Liability ("As Is")</h3>
+        <ul>
+            <li><strong>No warranties:</strong> This game is a non-commercial personal project provided <strong>"as is"</strong> and <strong>"as available"</strong>, without warranties of uptime, accuracy, or error-free operation.</li>
+            <li><strong>Limitation of liability:</strong> To the maximum extent permitted by the applicable laws of the Czech Republic, I accept no liability for any direct or indirect damages, data loss, connection drops, or other issues arising from use of the game.</li>
+            <li><strong>Right to modify or discontinue:</strong> I reserve the right to modify, temporarily suspend, or permanently shut down the game, servers, or any part thereof at any time without prior notice.</li>
+            <li><strong>Governing law:</strong> These Terms are governed by the laws of the Czech Republic.</li>
+        </ul>
+
+        <h3>2. Copyright, Trademarks &amp; Licenses</h3>
+        <ul>
+            <li><strong>Origin:</strong> The original version of this project was created as a school project at Gymnázium, Praha 6, Arabská 14, in 2026.</li>
+            <li><strong>Non-commercial fan project &amp; trademarks:</strong> This website is a non-commercial, personal fan project and is not affiliated with any original game publishers. <strong>BANG!®</strong> is a registered trademark of daVinci Editrice S.r.l. (dV Giochi); published in the Czech Republic by ALBI Česká republika a.s. <strong>UNO®</strong> is a registered trademark of Mattel, Inc. All copyrights to card illustrations, names, and original game mechanics belong to their respective owners.</li>
+            <li><strong>Open-source code &amp; license:</strong> The custom source code is publicly available on GitHub and its use, modification, and redistribution are governed exclusively by the <a href="https://github.com/honzaHlavnicka/Bang/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a> file.</li>
+            <li><strong>Third-party graphics &amp; icons:</strong> The source code license does not apply to copyrighted game artwork, brands, logos, or third-party assets. Fire icons used: <a href="https://www.flaticon.com/free-icons/fire" title="fire icons" target="_blank" rel="noopener noreferrer">Freepik – Flaticon</a>. By connecting to the game, you agree not to download or redistribute copyrighted images or assets from this site without explicit permission.</li>
+        </ul>
+
+        <h3>3. Fair Play &amp; Acceptable Use</h3>
+        <ul>
+            <li><strong>No server abuse:</strong> Activities that overload, disrupt, or harm the server (such as DDoS attacks, automated request spamming, or exploiting bugs to exhaust RAM) are strictly prohibited.</li>
+            <li><strong>No cheating:</strong> Exploiting bugs or using unauthorized automation tools to gain an unfair advantage is prohibited.</li>
+            <li><strong>Decent conduct:</strong> Do not use vulgar, offensive, racist, or unlawful nicknames or content, and comply with applicable laws of the Czech Republic.</li>
+            <li><strong>Enforcement:</strong> I reserve the right to immediately block access or terminate any game session upon violation of these rules.</li>
+        </ul>
+
+        <h3>4. Minimum Age</h3>
+        <p>This game is intended for users aged <strong>15 and older</strong> (the age of digital consent in the Czech Republic, or the applicable age of digital consent in your country). Younger users may only play with the consent of a parent or legal guardian.</p>
+    </div>
+</body>
+</html>

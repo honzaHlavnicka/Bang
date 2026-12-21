@@ -224,7 +224,6 @@ export default function LoginPage({ isConnecting = false }: { isConnecting?: boo
                                         posthog?.capture('try_against_bots_clicked', {
                                             game_type_id: targetGameId,
                                             game_type_name: gameTypeName,
-                                            player_name: playerName,
                                         });
                                         createGame(targetGameId, playerName);
                                     };
@@ -355,7 +354,7 @@ export default function LoginPage({ isConnecting = false }: { isConnecting?: boo
                         onSubmit={(e) => {
                             e.preventDefault();
                             if (zkontroluj(true)) {
-                                posthog?.capture('game_joined', { game_code: gameCode, player_name: jmeno });
+                                posthog?.capture('game_joined', { game_code: gameCode });
                                 localStorage.setItem("savedName", jmeno);
                                 connectToGame(gameCode, jmeno);
                             }
@@ -389,7 +388,7 @@ export default function LoginPage({ isConnecting = false }: { isConnecting?: boo
                             e.preventDefault();
                             if (zkontroluj(false)) {
                                 const gameTypeName = gameState.gameTypesAvailable?.find(gt => gt.id === idTypuHry)?.name;
-                                posthog?.capture('game_created', { game_type_id: idTypuHry, game_type_name: gameTypeName, player_name: jmeno });
+                                posthog?.capture('game_created', { game_type_id: idTypuHry, game_type_name: gameTypeName });
                                 localStorage.setItem("savedName", jmeno);
                                 createGame(idTypuHry, jmeno);
                             }

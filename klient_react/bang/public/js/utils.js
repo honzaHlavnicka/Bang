@@ -2,26 +2,28 @@
     // Translations placeholder - will be populated by postbuild.js
     const translations = /* TRANSLATIONS_START */ {
         "cs": {
-                "title": "Nastavení soukromí a herních dat",
-                "text": "Pro bezproblémový chod hry ukládáme nezbytná technická data (pro znovupřipojení a jazyk). Pro vylepšování hry využíváme analytické nástroje v rámci EU. Standardně sbíráme pouze anonymní data. Udělením souhlasu nám pomůžete s vývojem povolením podrobnější analytiky a nahrávání chybových relací.",
-                "show_details": "Zobrazit podrobnosti a právní upozornění",
-                "hide_details": "Skrýt podrobnosti a právní upozornění",
-                "legal_text": "Původní verze tohoto projektu vznikla jako školní dílo na Gymnáziu, Praha 6, Arabská 14, v roce 2026. <br><br>Tento web je nekomerční fanouškovský a osobní projekt. Není nijak spojen s původními vydavateli her. BANG!® je registrovaná ochranná známka společnosti daVinci Editrice S.r.l. (dV Giochi), v ČR vydává ALBI Česká republika a.s. UNO® je registrovaná ochranná známka společnosti Mattel, Inc. Veškerá autorská práva k ilustracím karet, názvům a herním mechanismům patří jejich příslušným majitelům. Použité ikony: <a href=\"https://www.flaticon.com/free-icons/fire\" title=\"fire icons\" target=\"_blank\" rel=\"noopener noreferrer\">Freepik - Flaticon</a>. Vlastní kód a zbytek obsahu podléhá licenci v souboru <a href=\"https://github.com/honzaHlavnicka/Bang/blob/master/LICENSE\" target=\"_blank\">LICENSE</a>. Připojením ke hře stvrzujete, že nebudete bez výslovného souhlasu stahovat ani dále šířit žádné obrázky či autorsky chráněný obsah z tohoto webu, a zavazujete se k dodržování zásad slušného chování i zákonů ČR. Pro právní záležitosti kontaktujte prava@honzaa.cz. <br><br><strong>Ochrana soukromí a data:</strong> Web nevyužívá žádné marketingové ani reklamní cookies. V úložišti prohlížeče (LocalStorage) ukládáme pouze nezbytné funkční identifikátory sloužící pro zachování zvoleného jazyka a znovupřipojení k rozehrané hře po odpojení. Pro analýzu chyb a vylepšování hry využíváme nástroj PostHog, přičemž veškerá data jsou zpracovávána výhradně na serverech v rámci Evropské unie. Bez vašeho souhlasu sbíráme pouze základní, plně anonymní technická data bez identifikace uživatele. Rozšířenou analytiku a nahrávání relací pro odhalování chyb spouštíme výhradně až na základě vašeho aktivního souhlasu.",
+                "title": "Nastavení soukromí a cookies",
+                "text": "Pro chod hry ukládáme nezbytná technická data (znovupřipojení, jazyk, motiv, přezdívku a tuto volbu). Základní anonymní analytika bez cookies probíhá i bez souhlasu. Kliknutím na „Souhlasím“ povolíte podrobnější analytiku (cookies) a nahrávání relací pro hledání chyb (PostHog v EU).",
+                "show_details": "Zobrazit podrobnosti",
+                "hide_details": "Skrýt podrobnosti",
+                "details_html": "<strong>Technická úložiště (vždy aktivní):</strong> nezbytné položky v LocalStorage/SessionStorage pro fungování hry (kód znovupřipojení, zvolený jazyk, tmavý režim, uložená přezdívka a uložení této volby).<br><br><strong>Anonymní analytika (i při nesouhlasu):</strong> základní měření stability a používání bez cookies a bez ukládání do prohlížeče (režim pouze v paměti, PostHog EU).<br><br><strong>Podrobnější analytika a nahrávání relací (pouze se souhlasem):</strong> analytické cookies/LocalStorage a nahrávání obrazovky hry pro odhalování chyb. Souhlas můžete kdykoliv odvolat ikonou vlevo dole.",
+                "privacy_link": "Zobrazit kompletní zásady a tabulku cookies →",
+                "privacy_href": "/privacy",
                 "agree": "Souhlasím",
                 "decline": "Nesouhlasím",
-                "settings": "Nastavení soukromí",
-                "warning": "Upozornění:"
+                "settings": "Nastavení soukromí"
         },
         "en": {
-                "title": "Privacy & Game Data Settings",
-                "text": "To ensure seamless game performance, we store essential technical data (for reconnection and language settings). We use analytics tools hosted within the EU to improve the game. By default, we only collect anonymous data. By granting consent, you help our development by enabling advanced analytics and error session recording.",
-                "show_details": "Show details and legal notices",
-                "hide_details": "Hide details and legal notices",
-                "legal_text": "The original version of this project was created as a school project at Gymnázium, Praha 6, Arabská 14, in 2026. <br><br>This website is a non-commercial, fan-made, and personal project. It is not affiliated with the original game publishers in any way. BANG!® is a registered trademark of daVinci Editrice S.r.l. (dV Giochi). UNO® is a registered trademark of Mattel, Inc. All copyrights to the card illustrations, names, and game mechanics belong to their respective owners. Icons used: <a href=\"https://www.flaticon.com/free-icons/fire\" title=\"fire icons\" target=\"_blank\" rel=\"noopener noreferrer\">Freepik - Flaticon</a>. The source code and remaining content are licensed under the terms found in the <a href=\"https://github.com/honzaHlavnicka/Bang/blob/master/LICENSE\" target=\"_blank\">LICENSE</a> file. By connecting to the game, you confirm that you will not download or further distribute any images or copyrighted content from this website without explicit consent, and you agree to abide by the principles of decent behavior and applicable laws. For legal inquiries, please contact prava@honzaa.cz. <br><br><strong>Privacy and Data Protection:</strong> This website does not use any marketing or advertising cookies. We only store essential functional identifiers in your browser's local storage (LocalStorage) to preserve your selected language and to allow reconnection to an active game session if disconnected. To analyze errors and improve performance, we utilize PostHog, with all data being processed exclusively on servers located within the European Union. Without your consent, we only collect basic, fully anonymized technical data without any user identification. Advanced analytics and session recording for bug tracking are strictly enabled only upon your explicit active consent.",
+                "title": "Privacy & Cookie Settings",
+                "text": "We store essential technical data for the game to work (reconnection, language, theme, saved nickname, and this preference). Basic anonymous, cookieless analytics runs even if you decline. Clicking \"Agree\" enables detailed analytics (cookies) and session recording to help fix bugs (PostHog EU).",
+                "show_details": "Show details",
+                "hide_details": "Hide details",
+                "details_html": "<strong>Technical storage (always active):</strong> essential LocalStorage/SessionStorage keys needed for gameplay (reconnection token, language, dark mode, saved nickname, and this consent choice).<br><br><strong>Anonymous analytics (even if declined):</strong> basic stability and usage metrics without cookies or browser storage (in-memory only, PostHog EU).<br><br><strong>Detailed analytics &amp; session recording (only with consent):</strong> analytical cookies/LocalStorage and gameplay session recordings for debugging. You can withdraw consent anytime via the bottom-left icon.",
+                "privacy_link": "View full Privacy Policy & Cookie Table →",
+                "privacy_href": "/en/privacy",
                 "agree": "I agree",
                 "decline": "I disagree",
-                "settings": "Privacy settings",
-                "warning": "Warning:"
+                "settings": "Privacy settings"
         }
 } /* TRANSLATIONS_END */;
 
@@ -242,6 +244,95 @@
         }
     `;
 
+    // PostHog config for static pages (single controller)
+    const POSTHOG_TOKEN = "phc_AcGQ8b8Kg6GpuhFauLiqKpN3wjD8msdjiHKbMQ6YDpmu";
+    const POSTHOG_HOST = "https://szn.bang.honzaa.cz";
+
+    function isHonzaUser() {
+        try {
+            return localStorage.getItem("jsemhonzaa") === "ano";
+        } catch {
+            return false;
+        }
+    }
+
+    function clearPostHogPersistence() {
+        try {
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith("ph_")) {
+                    localStorage.removeItem(key);
+                }
+            }
+        } catch {
+            // Ignore storage errors
+        }
+        try {
+            const cookies = document.cookie ? document.cookie.split(";") : [];
+            for (let i = 0; i < cookies.length; i++) {
+                const name = cookies[i].split("=")[0].trim();
+                if (name && name.startsWith("ph_")) {
+                    document.cookie = name + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+                    document.cookie = name + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=" + window.location.hostname;
+                }
+            }
+        } catch {
+            // Ignore cookie errors
+        }
+    }
+
+    function initPostHogForStaticPage() {
+        if (isHonzaUser() || !POSTHOG_TOKEN) return;
+
+        let consent = false;
+        try {
+            consent = localStorage.getItem("souhlas") === "true";
+        } catch {
+            consent = false;
+        }
+
+        if (!window.posthog || !window.posthog.__SV) {
+            !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p=t.createElement("script"),p.type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId startSessionRecording stopSessionRecording".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+        }
+
+        window.posthog.init(POSTHOG_TOKEN, {
+            api_host: POSTHOG_HOST,
+            ui_host: "https://eu.posthog.com",
+            capture_pageview: false,
+            persistence: consent ? "localStorage+cookie" : "memory",
+            disable_persistence: !consent,
+            disable_session_recording: !consent,
+            autocapture: consent,
+            capture_performance: consent
+        });
+
+        window.posthog.opt_in_capturing();
+        if (consent && typeof window.posthog.startSessionRecording === "function") {
+            window.posthog.startSessionRecording();
+        } else if (!consent && typeof window.posthog.stopSessionRecording === "function") {
+            window.posthog.stopSessionRecording();
+        }
+
+        const currentPath = window.location.pathname;
+        let language = getLang();
+        let unifiedPath = currentPath;
+
+        if (currentPath.includes("/cs/clanky/")) {
+            language = "cs";
+            unifiedPath = currentPath.replace("/cs/clanky/", "/articles/");
+        } else if (currentPath.includes("/en/articles/")) {
+            language = "en";
+            unifiedPath = currentPath;
+        }
+
+        window.posthog.capture("$pageview", {
+            $pathname: unifiedPath,
+            $current_url: window.location.origin + unifiedPath,
+            app_language: language,
+            is_static_page: true
+        });
+    }
+
     // Detect language
     function getLang() {
         let lang = document.documentElement.lang || 'en';
@@ -265,35 +356,38 @@
             showBanner();
         } else {
             showSettingsButton();
-            applyConsentToPostHog(currentConsent === "true");
         }
     }
 
     function applyConsentToPostHog(consent) {
-        if (window.posthog) {
-            if (consent) {
-                window.posthog.set_config({
-                    persistence: 'localStorage+cookie',
-                    disable_persistence: false,
-                    disable_session_recording: false,
-                    autocapture: true,
-                    capture_performance: true
-                });
-                if (typeof window.posthog.startSessionRecording === 'function') {
-                    window.posthog.startSessionRecording();
-                }
-            } else {
-                window.posthog.set_config({
-                    persistence: 'memory',
-                    disable_persistence: true,
-                    disable_session_recording: true,
-                    autocapture: false,
-                    capture_performance: false
-                });
-                if (typeof window.posthog.stopSessionRecording === 'function') {
-                    window.posthog.stopSessionRecording();
-                }
+        if (!window.posthog || isHonzaUser()) return;
+
+        if (consent) {
+            window.posthog.set_config({
+                persistence: 'localStorage+cookie',
+                disable_persistence: false,
+                disable_session_recording: false,
+                autocapture: true,
+                capture_performance: true
+            });
+            if (typeof window.posthog.startSessionRecording === 'function') {
+                window.posthog.startSessionRecording();
             }
+        } else {
+            if (typeof window.posthog.stopSessionRecording === 'function') {
+                window.posthog.stopSessionRecording();
+            }
+            if (typeof window.posthog.reset === 'function') {
+                window.posthog.reset();
+            }
+            clearPostHogPersistence();
+            window.posthog.set_config({
+                persistence: 'memory',
+                disable_persistence: true,
+                disable_session_recording: true,
+                autocapture: false,
+                capture_performance: false
+            });
         }
     }
 
@@ -306,6 +400,7 @@
 
         const lang = getLang();
         const t = translations[lang];
+        const privacyHref = t.privacy_href || (lang === "cs" ? "/privacy" : "/en/privacy");
 
         const banner = document.createElement("div");
         banner.id = "cookie-consent-banner";
@@ -326,7 +421,10 @@
             <div>
                 <button type="button" id="cookie-details-toggle" class="cookie-banner-details-toggle">${t.show_details}</button>
                 <div id="cookie-details-content" class="cookie-banner-details-content" style="display: none;">
-                    <strong>${t.warning}</strong> ${t.legal_text}
+                    <div>${t.details_html || ""}</div>
+                    <p style="margin: 8px 0 0;">
+                        <a href="${privacyHref}" target="_blank" rel="noopener noreferrer" style="color: inherit; font-weight: 600;">${t.privacy_link || privacyHref}</a>
+                    </p>
                 </div>
             </div>
             <div class="cookie-banner-buttons">
@@ -344,7 +442,7 @@
             const isHidden = detailsDiv.style.display === "none";
             detailsDiv.style.display = isHidden ? "block" : "none";
             toggleBtn.innerText = isHidden ? t.hide_details : t.show_details;
-            if (window.posthog && typeof window.posthog.capture === 'function') {
+            if (!isHonzaUser() && window.posthog && typeof window.posthog.capture === 'function') {
                 window.posthog.capture('cookie_bar_details_toggled', { show_details: isHidden });
             }
         });
@@ -353,7 +451,7 @@
         document.getElementById("cookie-accept-btn").addEventListener("click", () => {
             localStorage.setItem("souhlas", "true");
             applyConsentToPostHog(true);
-            if (window.posthog && typeof window.posthog.capture === 'function') {
+            if (!isHonzaUser() && window.posthog && typeof window.posthog.capture === 'function') {
                 window.posthog.capture('consent_accepted');
             }
             banner.remove();
@@ -364,7 +462,7 @@
         document.getElementById("cookie-decline-btn").addEventListener("click", () => {
             localStorage.setItem("souhlas", "false");
             applyConsentToPostHog(false);
-            if (window.posthog && typeof window.posthog.capture === 'function') {
+            if (!isHonzaUser() && window.posthog && typeof window.posthog.capture === 'function') {
                 window.posthog.capture('consent_declined');
             }
             banner.remove();
@@ -397,7 +495,7 @@
         document.body.appendChild(btn);
 
         btn.addEventListener("click", () => {
-            if (window.posthog && typeof window.posthog.capture === 'function') {
+            if (!isHonzaUser() && window.posthog && typeof window.posthog.capture === 'function') {
                 window.posthog.capture('cookie_bar_reopened');
             }
             showBanner();
@@ -405,7 +503,9 @@
         });
     }
 
-    // Auto-run on DOM ready
+    initPostHogForStaticPage();
+
+    // Auto-run UI on DOM ready
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", init);
     } else {

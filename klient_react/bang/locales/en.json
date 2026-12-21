@@ -199,10 +199,12 @@
     "si můžete přečíst více.": "you can read more.",
     "itch.io": "itch.io",
     "cookie_bar": {
-        "title": "Privacy & Game Data Settings",
-        "text": "To ensure seamless game performance, we store essential technical data (for reconnection and language settings). We use analytics tools hosted within the EU to improve the game. By default, we only collect anonymous data. By granting consent, you help our development by enabling advanced analytics and error session recording.",
-        "show_details": "Show details and legal notices",
-        "hide_details": "Hide details and legal notices"
+        "title": "Privacy & Cookie Settings",
+        "text": "We store essential technical data for the game to work (reconnection, language, theme, saved nickname, and this preference). Basic anonymous, cookieless analytics runs even if you decline. Clicking \"Agree\" enables detailed analytics (cookies) and session recording to help fix bugs (PostHog EU).",
+        "show_details": "Show details",
+        "hide_details": "Hide details",
+        "details_html": "<strong>Technical storage (always active):</strong> essential LocalStorage/SessionStorage keys needed for gameplay (reconnection token, language, dark mode, saved nickname, and this consent choice).<br><br><strong>Anonymous analytics (even if declined):</strong> basic stability and usage metrics without cookies or browser storage (in-memory only, PostHog EU).<br><br><strong>Detailed analytics &amp; session recording (only with consent):</strong> analytical cookies/LocalStorage and gameplay session recordings for debugging. You can withdraw consent anytime via the bottom-left icon.",
+        "privacy_link": "View full Privacy Policy & Cookie Table →"
     },
     "Připoj se naskenováním!": "Join by scanning!",
     "Zobrazit QR kód": "Show QR code",

@@ -100,6 +100,15 @@
         <loc>https://bang.honzaa.cz/privacy</loc>
         <priority>0.4</priority>
         <changefreq>yearly</changefreq>
+        <xhtml:link rel="alternate" hreflang="cs" href="https://bang.honzaa.cz/privacy"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://bang.honzaa.cz/en/privacy"/>
+    </url>
+    <url>
+        <loc>https://bang.honzaa.cz/en/privacy</loc>
+        <priority>0.4</priority>
+        <changefreq>yearly</changefreq>
+        <xhtml:link rel="alternate" hreflang="cs" href="https://bang.honzaa.cz/privacy"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://bang.honzaa.cz/en/privacy"/>
     </url>
 
 </urlset>
