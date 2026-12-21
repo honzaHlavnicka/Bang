@@ -24,8 +24,43 @@ elif [[ "$VPS_PATH" == "~/"* ]]; then
     VPS_PATH="${VPS_PATH#~/}"
 fi
 
+# Zpracování argumentů (s = pouze server, c = pouze klient/web, sc nebo bez parametru = obojí)
+ACTION="sc"
+if [ $# -gt 1 ]; then
+    echo "❌ Chyba: Příliš mnoho argumentů. Použití: $0 [s|c|sc]"
+    exit 1
+elif [ $# -eq 1 ]; then
+    case "$1" in
+        s|c|sc)
+            ACTION="$1"
+            ;;
+        cs)
+            ACTION="sc"
+            ;;
+        *)
+            echo "❌ Neplatný parametr: '$1'. Použití: $0 [s|c|sc]"
+            exit 1
+            ;;
+    esac
+fi
+
+case "$ACTION" in
+    s)
+        TARGET_LABEL="pouze server"
+        COMPOSE_CMD="docker compose up -d --build server"
+        ;;
+    c)
+        TARGET_LABEL="pouze klient (web + javadoc)"
+        COMPOSE_CMD="docker compose up -d --build --no-deps web"
+        ;;
+    sc)
+        TARGET_LABEL="server i klient (web + javadoc)"
+        COMPOSE_CMD="docker compose up -d --build --remove-orphans"
+        ;;
+esac
+
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "🚀 Nasazení Bang do Dockeru na VPS: $VPS_USER@$VPS_HOST"
+echo "🚀 Nasazení Bang do Dockeru na VPS: $VPS_USER@$VPS_HOST ($TARGET_LABEL)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # 1. Kontrola SSH spojení
@@ -71,12 +106,13 @@ rsync -avz --delete \
 # 4. Spuštění Docker Compose sestavení a restartu na VPS
 echo "🐳 Spouštím sestavení a start Docker kontejnerů na VPS..."
 ssh "$VPS_USER@$VPS_HOST" "
+    set -e
     cd '$VPS_PATH'
     if ! command -v docker &> /dev/null; then
         echo '❌ Chyba: Docker není na cílovém VPS nainstalován!'
         exit 1
     fi
-    docker compose up -d --build --remove-orphans
+    $COMPOSE_CMD
     echo '✅ Kontejnery běží:'
     docker compose ps
 "

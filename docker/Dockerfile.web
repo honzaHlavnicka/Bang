@@ -16,15 +16,37 @@ COPY klient_react/bang ./
 RUN npm run build
 
 # ==========================================
-# 2. STAGE: Nginx produkční server
+# 2. STAGE: Generování Javadoc dokumentace SDK (odpovídá npm run build:javadoc z build:full)
+# ==========================================
+FROM maven:3.9.9-eclipse-temurin-21 AS javadoc-builder
+
+WORKDIR /build
+
+COPY pom.xml ./
+COPY plugin-sdk ./plugin-sdk
+
+RUN mvn -f plugin-sdk/pom.xml compile javadoc:javadoc -q && \
+    mkdir -p /staging/apidocs && \
+    if [ -f plugin-sdk/target/reports/apidocs/index.html ]; then \
+        cp -r plugin-sdk/target/reports/apidocs/* /staging/apidocs/; \
+    elif [ -f plugin-sdk/target/site/apidocs/index.html ]; then \
+        cp -r plugin-sdk/target/site/apidocs/* /staging/apidocs/; \
+    else \
+        echo "Chyba: Vygenerovaný Javadoc (index.html) nebyl nalezen!" >&2; \
+        exit 1; \
+    fi
+
+# ==========================================
+# 3. STAGE: Nginx produkční server
 # ==========================================
 FROM nginx:alpine
 
 # Nahrazení výchozí konfigurace Nginxu
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
-# Zkopírování vygenerovaných statických souborů z builderu
+# Zkopírování vygenerovaných statických souborů z builderu a Javadocu
 COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=javadoc-builder /staging/apidocs /usr/share/nginx/html/apidocs
 
 EXPOSE 80
 
