@@ -48,8 +48,9 @@ export default function MyThings() {
                 notClosable:false,
                 dialogHeader:t("my_things.card_action_header"),
                 data:{
-                    actions:actions
-                                },
+                    actions:actions,
+                    hint:t("my_things.drag_drop_hint")
+                },
                 callback:(actionId:number)=>{
                     switch (actionId) {
                         case 0:

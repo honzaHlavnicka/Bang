@@ -30,7 +30,8 @@ type confirmActionDialog = {
     type:"CONFIRM_ACTION",
     data:{
         actions:Array<{id:number,name:string}>,
-        card?:CardType
+        card?:CardType,
+        hint?:string,
     }
     callback?:(selectedAction:number)=>void;
 }

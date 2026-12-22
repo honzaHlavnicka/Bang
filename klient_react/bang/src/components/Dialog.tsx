@@ -202,6 +202,9 @@ export default function Dialog() {
                             </button>
                         ))}
                     </div>
+                    {dialog.data.hint && (
+                        <p className={css.actionHint}>{dialog.data.hint}</p>
+                    )}
                 </div>
             );
             break;

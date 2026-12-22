@@ -214,7 +214,8 @@
         "action_discard": "discard",
         "action_play_in_front": "play in front of me",
         "action_play_on_player": "play in front of someone",
-        "play_on_player_header": "In front of whom?"
+        "play_on_player_header": "In front of whom?",
+        "drag_drop_hint": "Tip: It's faster to drag cards straight up onto the pile or a player."
     },
     "Podmínky a soukromí": "Terms and Privacy",
     "Podpořit": "Donate",
