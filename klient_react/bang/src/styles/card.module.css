@@ -47,6 +47,17 @@
     rotate: 0deg;
     scale: 1;
     translate: 0 0;
+
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .karta {
+        pointer-events: none;
+    }
 }
 
 .karta {

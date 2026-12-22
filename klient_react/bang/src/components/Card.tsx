@@ -87,9 +87,7 @@ export default function Card({
     }
 
     function handleContextMenu(e: React.MouseEvent<HTMLDivElement>) {
-        if (longPressTriggeredRef.current || longPressTimerRef.current !== null) {
-            e.preventDefault();
-        }
+        e.preventDefault();
     }
 
     function handleClick(e: React.MouseEvent<HTMLDivElement>) {
@@ -118,7 +116,12 @@ export default function Card({
             onTouchCancel={handleTouchEndOrCancel}
             onContextMenu={handleContextMenu}
             className={` ${animationOnStart ? css.animacePrijeti : ""} ${isInLine ? css.jeDole : ""}`}
-            style={{ cursor: isZoomMode ? "zoom-in" : "auto", WebkitTouchCallout: "none" }}
+            style={{
+                cursor: isZoomMode ? "zoom-in" : "auto",
+                WebkitTouchCallout: "none",
+                WebkitUserSelect: "none",
+                userSelect: "none",
+            }}
         >
             <img draggable={false} className={`${css.karta} ${(biggerOnHover ? css.zvetsitelna : null)} ${(isRotated ? css.pootocena : null)} `} style={style} src={image} alt={name ?? undefined} title={name ?? undefined} />
         </div>
