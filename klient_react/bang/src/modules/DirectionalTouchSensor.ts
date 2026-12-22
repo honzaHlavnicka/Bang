@@ -40,13 +40,16 @@ export const DEFAULT_DROP_HAPTIC_MS = HAPTIC_DROP_MS;
  * Classifies a touch gesture based on displacement vector and angle from horizontal.
  *
  * - Below `deadzone` px -> "pending" (allows taps & filters finger tremor)
+ * - If `allowHorizontalDrag` is true (certainty that no ancestor scrolls horizontally) -> "drag"
  * - Upward motion (`dy < 0`) with angle >= `minDragAngleDeg` -> "drag"
  * - Horizontal motion (`angle < minDragAngleDeg`) or downward motion (`dy >= 0`) -> "scroll"
  */
 export function classifyTouchGesture(
     start: Coordinates,
     current: Coordinates,
-    options?: Pick<DirectionalTouchSensorOptions, "deadzone" | "minDragAngleDeg">
+    options?: Pick<DirectionalTouchSensorOptions, "deadzone" | "minDragAngleDeg"> & {
+        allowHorizontalDrag?: boolean;
+    }
 ): TouchGestureIntent {
     const deadzone = options?.deadzone ?? DEFAULT_DEADZONE_PX;
     const minDragAngleDeg = options?.minDragAngleDeg ?? DEFAULT_MIN_DRAG_ANGLE_DEG;
@@ -59,6 +62,10 @@ export function classifyTouchGesture(
         return "pending";
     }
 
+    if (options?.allowHorizontalDrag) {
+        return "drag";
+    }
+
     // Angle from horizontal axis: 0° = pure horizontal, 90° = pure vertical
     const angleFromHorizontalDeg = (Math.atan2(Math.abs(dy), Math.abs(dx)) * 180) / Math.PI;
 
@@ -69,6 +76,63 @@ export function classifyTouchGesture(
     }
 
     return "scroll";
+}
+
+const HORIZONTAL_SCROLL_SAFETY_PX = 2;
+
+/**
+ * Returns `true` unless we have high certainty that NO horizontally scrollable
+ * ancestor of `target` needs to scroll right now.
+ *
+ * Conservative by design (fail-safe toward scroll):
+ * - Missing/non-Element target -> `true`
+ * - No `overflow-x: auto|scroll` ancestor found -> `true`
+ * - Unmeasured container (`clientWidth <= 0`) -> `true`
+ * - `scrollWidth > clientWidth` -> `true`
+ * - Any direct child visually touches or exceeds the container's left/right edges
+ *   (within `HORIZONTAL_SCROLL_SAFETY_PX`) -> `true`
+ */
+export function canScrollHorizontally(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) {
+        return true;
+    }
+
+    let current: Element | null = target;
+    let foundOverflowXContainer = false;
+
+    while (current && current !== document.body && current !== document.documentElement) {
+        const style = window.getComputedStyle(current);
+        const overflowX = style.overflowX;
+
+        if (overflowX === "auto" || overflowX === "scroll") {
+            foundOverflowXContainer = true;
+
+            if (current.clientWidth <= 0) {
+                return true;
+            }
+
+            if (current.scrollWidth > current.clientWidth) {
+                return true;
+            }
+
+            const containerRect = current.getBoundingClientRect();
+            const firstChild = current.firstElementChild;
+            const lastChild = current.lastElementChild;
+
+            if (containerRect.width > 0) {
+                if (firstChild && firstChild.getBoundingClientRect().left < containerRect.left - HORIZONTAL_SCROLL_SAFETY_PX) {
+                    return true;
+                }
+                if (lastChild && lastChild.getBoundingClientRect().right > containerRect.right - HORIZONTAL_SCROLL_SAFETY_PX) {
+                    return true;
+                }
+            }
+        }
+
+        current = current.parentElement;
+    }
+
+    return !foundOverflowXContainer;
 }
 
 function findTouchById(touchList: TouchList, identifier: number): Touch | null {
@@ -106,6 +170,7 @@ export class DirectionalTouchSensor implements SensorInstance {
     private initialCoordinates: Coordinates;
     private touchId: number;
     private state: TouchGestureIntent = "pending";
+    private allowHorizontalDrag = false;
     private attached = false;
 
     constructor(props: SensorProps<DirectionalTouchSensorOptions>) {
@@ -123,6 +188,7 @@ export class DirectionalTouchSensor implements SensorInstance {
 
         this.touchId = primaryTouch.identifier;
         this.initialCoordinates = getTouchCoordinates(primaryTouch);
+        this.allowHorizontalDrag = !canScrollHorizontally(touchEvent.target);
         this.attach();
     }
 
@@ -180,7 +246,10 @@ export class DirectionalTouchSensor implements SensorInstance {
             const intent = classifyTouchGesture(
                 this.initialCoordinates,
                 currentCoords,
-                this.props.options
+                {
+                    ...this.props.options,
+                    allowHorizontalDrag: this.allowHorizontalDrag,
+                }
             );
 
             if (intent === "pending") {

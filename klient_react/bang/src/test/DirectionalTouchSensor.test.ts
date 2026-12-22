@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { SensorProps } from "@dnd-kit/core";
 import {
+    canScrollHorizontally,
     classifyTouchGesture,
     DirectionalTouchSensor,
     type DirectionalTouchSensorOptions,
@@ -280,5 +281,121 @@ describe("DirectionalTouchSensor", () => {
         const { vibrateError, HAPTIC_ERROR_PATTERN } = await import("../modules/haptics");
         vibrateError();
         expect(vibrateMock).toHaveBeenLastCalledWith(HAPTIC_ERROR_PATTERN);
+    });
+});
+
+describe("canScrollHorizontally & allowHorizontalDrag", () => {
+    function createScrollContainer(opts: {
+        overflowX: string;
+        clientWidth: number;
+        scrollWidth: number;
+        childRight?: number;
+        containerRight?: number;
+    }) {
+        const container = document.createElement("div");
+        container.style.overflowX = opts.overflowX;
+        Object.defineProperty(container, "clientWidth", { value: opts.clientWidth, configurable: true });
+        Object.defineProperty(container, "scrollWidth", { value: opts.scrollWidth, configurable: true });
+        container.getBoundingClientRect = () => ({
+            left: 0,
+            right: opts.containerRight ?? opts.clientWidth,
+            top: 0,
+            bottom: 120,
+            width: opts.containerRight ?? opts.clientWidth,
+            height: 120,
+            x: 0,
+            y: 0,
+            toJSON: () => {},
+        });
+
+        const child = document.createElement("div");
+        child.getBoundingClientRect = () => ({
+            left: 0,
+            right: opts.childRight ?? 150,
+            top: 0,
+            bottom: 120,
+            width: opts.childRight ?? 150,
+            height: 120,
+            x: 0,
+            y: 0,
+            toJSON: () => {},
+        });
+        container.appendChild(child);
+        document.body.appendChild(container);
+        return { container, child };
+    }
+
+    it("classifyTouchGesture povolí vodorovný drag pouze s allowHorizontalDrag a nad deadzone", () => {
+        expect(
+            classifyTouchGesture({ x: 100, y: 100 }, { x: 104, y: 100 }, { allowHorizontalDrag: true })
+        ).toBe("pending");
+        expect(
+            classifyTouchGesture({ x: 100, y: 100 }, { x: 130, y: 100 }, { allowHorizontalDrag: true })
+        ).toBe("drag");
+        expect(
+            classifyTouchGesture({ x: 100, y: 100 }, { x: 70, y: 100 }, { allowHorizontalDrag: true })
+        ).toBe("drag");
+        expect(
+            classifyTouchGesture({ x: 100, y: 100 }, { x: 130, y: 100 }, { allowHorizontalDrag: false })
+        ).toBe("scroll");
+    });
+
+    it("canScrollHorizontally je konzervativní a vrátí true při jakékoli nejistotě", () => {
+        expect(canScrollHorizontally(null)).toBe(true);
+
+        const plainDiv = document.createElement("div");
+        document.body.appendChild(plainDiv);
+        expect(canScrollHorizontally(plainDiv)).toBe(true);
+        plainDiv.remove();
+
+        const unmeasured = createScrollContainer({ overflowX: "auto", clientWidth: 0, scrollWidth: 0 });
+        expect(canScrollHorizontally(unmeasured.child)).toBe(true);
+        unmeasured.container.remove();
+
+        const overflowing = createScrollContainer({ overflowX: "auto", clientWidth: 360, scrollWidth: 500, childRight: 500 });
+        expect(canScrollHorizontally(overflowing.child)).toBe(true);
+        overflowing.container.remove();
+
+        const touchingEdge = createScrollContainer({ overflowX: "auto", clientWidth: 360, scrollWidth: 360, childRight: 359 });
+        expect(canScrollHorizontally(touchingEdge.child)).toBe(true);
+        touchingEdge.container.remove();
+    });
+
+    it("canScrollHorizontally vrátí false jen když se obsah prokazatelně vejde s rezervou", () => {
+        const fitting = createScrollContainer({ overflowX: "auto", clientWidth: 360, scrollWidth: 360, childRight: 200 });
+        expect(canScrollHorizontally(fitting.child)).toBe(false);
+        fitting.container.remove();
+    });
+
+    it("DirectionalTouchSensor povolí drag do boku, když se ruka nemusí scrolovat", () => {
+        const fitting = createScrollContainer({ overflowX: "auto", clientWidth: 360, scrollWidth: 360, childRight: 200 });
+        const startTouch = createFakeTouch(1, 100, 500);
+        const { props, spies } = createSensorProps(startTouch, { hapticMs: 0 });
+        Object.defineProperty(props.event, "target", { value: fitting.child, configurable: true });
+
+        new DirectionalTouchSensor(props);
+
+        const moveEvent = createFakeTouchEvent("touchmove", [createFakeTouch(1, 130, 500)]);
+        const preventSpy = vi.spyOn(moveEvent, "preventDefault");
+        window.dispatchEvent(moveEvent);
+
+        expect(spies.onStart).toHaveBeenCalledTimes(1);
+        expect(preventSpy).toHaveBeenCalled();
+        fitting.container.remove();
+    });
+
+    it("DirectionalTouchSensor při přetečení zachová scroll na tah do boku", () => {
+        const overflowing = createScrollContainer({ overflowX: "auto", clientWidth: 360, scrollWidth: 500, childRight: 500 });
+        const startTouch = createFakeTouch(1, 100, 500);
+        const { props, spies } = createSensorProps(startTouch, { hapticMs: 0 });
+        Object.defineProperty(props.event, "target", { value: overflowing.child, configurable: true });
+
+        new DirectionalTouchSensor(props);
+
+        window.dispatchEvent(createFakeTouchEvent("touchmove", [createFakeTouch(1, 130, 500)]));
+
+        expect(spies.onStart).not.toHaveBeenCalled();
+        expect(spies.onAbort).toHaveBeenCalledTimes(1);
+        overflowing.container.remove();
     });
 });
