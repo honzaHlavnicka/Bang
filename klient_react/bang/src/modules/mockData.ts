@@ -1,6 +1,7 @@
 import toast from "react-hot-toast";
 import { gameStateDefault, type GameStateType } from "./GameContext";
 import type { DialogState } from "./DialogContext";
+import { notify } from "./notify";
 
 // --- MOCK DATA PRO VÝVOJ BEZ SERVERU ---
 export const mockCardsPool = [
@@ -391,6 +392,14 @@ export const applyMockScenario = (
                 ...gameStateDefault,
                 startedConection: false,
             });
+            return;
+
+        case "notify":
+            updateGameState(getInitialMockGameState("Honza"));
+            setTimeout(() => {
+                notify("Tvůj tah začal!");
+                notify("Hráč Karel vyložil Mustang");
+            }, 300);
             return;
 
         case "dialog-confirm":

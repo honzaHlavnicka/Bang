@@ -1,32 +1,70 @@
-.container{
+.stack {
     position: fixed;
-    top: 50%;
+    top: 38%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: 2.5rem;
-    text-align: center;
     z-index: 9999;
-    background-color: lightblue;
-    color: black;
-    border-radius: 10px;
-    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
     width: fit-content;
-    max-width: 80vw;
-    box-shadow: 0 0 10px grey;
-    animation: prijeti 1.2s linear forwards;
+    max-width: 88vw;
     pointer-events: none;
     user-select: none;
 }
-@keyframes prijeti {
-    0% {     transform: translate(-50%, -50%)scale(.2); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.6, 0.1, 1);}
-    7% {     transform: translate(-50%, -50%)scale(1); opacity: 1; }
-    100% {   transform: translate(-50%, -50%)scale(5); opacity: 0; visibility: hidden;}
+
+.notification {
+    background-color: #fcfaf2;
+    color: #4e342e;
+    border: 3px double #764300;
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-size: clamp(1rem, 2.8vw, 1.45rem);
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    max-width: min(440px, 88vw);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    animation: rychleOznameniAnim 1.8s ease-out forwards;
+    box-sizing: border-box;
+    word-break: break-word;
 }
-@keyframes treseni {
-    0% {     transform: translate(-50%, -50%)rotate(0deg); }
-    25% {     transform: translate(-50%, -50%)rotate(5deg); }
-    50% {     transform: translate(-50%, -50%)rotate(-5deg); }
-    75% {     transform: translate(-50%, -50%)rotate(5deg); }
-    100% {     transform: translate(-50%, -50%)rotate(0deg); }
-    
+
+:global(.darkMode) .notification {
+    background-color: #261f1b;
+    color: #efebe9;
+    border-color: #4caf50;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 768px) {
+    .stack {
+        top: 32%;
+        max-width: 90vw;
+    }
+
+    .notification {
+        padding: 8px 16px;
+        font-size: clamp(0.95rem, 4vw, 1.15rem);
+    }
+}
+
+@keyframes rychleOznameniAnim {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.92);
+    }
+    12% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    75% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+    }
 }

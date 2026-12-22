@@ -12,12 +12,16 @@ export default function GlobalNotifications() {
     return unsubscribe;
   }, []);
 
+  if (messages.length === 0) {
+    return null;
+  }
+
   return createPortal(
-    <div>
+    <div className={css.stack} role="status" aria-live="polite">
       {messages.map((m) => (
         <div
           key={m.id}
-          className={css.container}
+          className={css.notification}
           onAnimationEnd={() => removeNotification(m.id)}
         >
           {m.text}

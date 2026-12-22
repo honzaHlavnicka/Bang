@@ -28,10 +28,10 @@ export function notify(text: string) {
   messages = [...messages, msg];
   emit();
 
-  // Fallback auto-remove po 1.5s pro případ, že onAnimationEnd neproběhne (např. tab na pozadí)
+  // Fallback auto-remove po 2.2s pro případ, že onAnimationEnd neproběhne (např. tab na pozadí)
   const timer = setTimeout(() => {
     removeNotification(msg.id);
-  }, 1500);
+  }, 2200);
   timeouts.set(msg.id, timer);
 }
 
