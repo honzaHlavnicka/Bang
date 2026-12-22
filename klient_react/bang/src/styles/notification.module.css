@@ -1,70 +1,65 @@
 .stack {
     position: fixed;
-    top: 38%;
+    top: 48%;
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 9999;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     width: fit-content;
-    max-width: 88vw;
+    max-width: 85vw;
     pointer-events: none;
     user-select: none;
 }
 
 .notification {
-    background-color: #fcfaf2;
-    color: #4e342e;
-    border: 3px double #764300;
+    background-color: rgba(252, 250, 242, 0.94);
+    color: #3e2723;
+    border: 2px solid #764300;
     border-radius: 12px;
-    padding: 10px 20px;
-    font-size: clamp(1rem, 2.8vw, 1.45rem);
+    padding: 8px 18px;
+    font-family: 'Special Elite', cursive, serif;
+    font-size: clamp(1.45rem, 5.5vw, 2.5rem);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.15;
     text-align: center;
-    max-width: min(440px, 88vw);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-    animation: rychleOznameniAnim 1.8s ease-out forwards;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    animation: prijeti 1.1s cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
     box-sizing: border-box;
-    word-break: break-word;
+    transform-origin: center center;
 }
 
 :global(.darkMode) .notification {
-    background-color: #261f1b;
+    background-color: rgba(38, 31, 27, 0.94);
     color: #efebe9;
     border-color: #4caf50;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 @media (max-width: 768px) {
-    .stack {
-        top: 32%;
-        max-width: 90vw;
-    }
-
     .notification {
-        padding: 8px 16px;
-        font-size: clamp(0.95rem, 4vw, 1.15rem);
+        padding: 6px 14px;
+        font-size: clamp(1.3rem, 6.2vw, 1.9rem);
+        white-space: normal;
+        max-width: 82vw;
     }
 }
 
-@keyframes rychleOznameniAnim {
+@keyframes prijeti {
     0% {
+        transform: scale(0.35);
         opacity: 0;
-        transform: translateY(10px) scale(0.92);
     }
     12% {
+        transform: scale(1);
         opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-    75% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
     }
     100% {
+        transform: scale(2.2);
         opacity: 0;
-        transform: translateY(-10px) scale(0.98);
+        visibility: hidden;
     }
 }

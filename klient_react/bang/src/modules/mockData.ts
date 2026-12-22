@@ -397,8 +397,7 @@ export const applyMockScenario = (
         case "notify":
             updateGameState(getInitialMockGameState("Honza"));
             setTimeout(() => {
-                notify("Tvůj tah začal!");
-                notify("Hráč Karel vyložil Mustang");
+                notify("Tvůj tah!");
             }, 300);
             return;
 
