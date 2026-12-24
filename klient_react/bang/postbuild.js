@@ -112,6 +112,7 @@ JAZYKY.forEach(lang => {
             hide_details: preklady.cookie_bar?.hide_details || '',
             details_html: preklady.cookie_bar?.details_html || '',
             privacy_link: preklady.cookie_bar?.privacy_link || '',
+            privacy_label: preklady['Podmínky a soukromí'] || '',
             privacy_href: lang === 'cs' ? '/privacy' : '/en/privacy',
             agree: preklady.Souhlasím || preklady['Souhlasím'] || '',
             decline: preklady.Nesouhlasím || preklady['Nesouhlasím'] || '',

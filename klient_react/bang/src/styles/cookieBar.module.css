@@ -56,7 +56,21 @@
     margin: 0;
 }
 
-.detailsToggle {
+.linksRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.linkSeparator {
+    color: var(--muted);
+    font-size: 13px;
+    user-select: none;
+}
+
+.detailsToggle,
+.privacyLink {
     background: none;
     border: none;
     color: var(--accent);
@@ -68,7 +82,8 @@
     font-weight: 500;
 }
 
-.detailsToggle:hover {
+.detailsToggle:hover,
+.privacyLink:hover {
     color: var(--focus);
 }
 

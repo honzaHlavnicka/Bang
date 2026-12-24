@@ -74,26 +74,32 @@ export default function CookieBar({ open, onClose, onOpen }: CookieBarProps) {
                     </p>
 
                     <div>
-                        <button 
-                            type="button" 
-                            className={styles.detailsToggle} 
-                            onClick={() => {
-                                const nextShow = !showDetails;
-                                setShowDetails(nextShow);
-                                posthog?.capture('cookie_bar_details_toggled', { show_details: nextShow });
-                            }}
-                        >
-                            {showDetails ? t("cookie_bar.hide_details") : t("cookie_bar.show_details")}
-                        </button>
+                        <div className={styles.linksRow}>
+                            <button 
+                                type="button" 
+                                className={styles.detailsToggle} 
+                                onClick={() => {
+                                    const nextShow = !showDetails;
+                                    setShowDetails(nextShow);
+                                    posthog?.capture('cookie_bar_details_toggled', { show_details: nextShow });
+                                }}
+                            >
+                                {showDetails ? t("cookie_bar.hide_details") : t("cookie_bar.show_details")}
+                            </button>
+                            <span className={styles.linkSeparator} aria-hidden="true">·</span>
+                            <a
+                                href={privacyHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.privacyLink}
+                            >
+                                {t("Podmínky a soukromí")}
+                            </a>
+                        </div>
                         
                         {showDetails && (
                             <div className={styles.detailsContent}>
                                 <div dangerouslySetInnerHTML={{ __html: t("cookie_bar.details_html") }} />
-                                <p style={{ margin: "8px 0 0" }}>
-                                    <a href={privacyHref} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", fontWeight: 600 }}>
-                                        {t("cookie_bar.privacy_link")}
-                                    </a>
-                                </p>
                             </div>
                         )}
                     </div>

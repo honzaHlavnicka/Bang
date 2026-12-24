@@ -8,6 +8,7 @@
                 "hide_details": "Skrýt podrobnosti",
                 "details_html": "<strong>Technická úložiště (vždy aktivní):</strong> nezbytné položky v LocalStorage/SessionStorage pro fungování hry (kód znovupřipojení, zvolený jazyk, tmavý režim, uložená přezdívka a uložení této volby).<br><br><strong>Anonymní analytika (i při nesouhlasu):</strong> základní měření stability a používání bez cookies a bez ukládání do prohlížeče (režim pouze v paměti, PostHog EU).<br><br><strong>Podrobnější analytika a nahrávání relací (pouze se souhlasem):</strong> analytické cookies/LocalStorage a nahrávání obrazovky hry pro odhalování chyb. Souhlas můžete kdykoliv odvolat ikonou vlevo dole.",
                 "privacy_link": "Zobrazit kompletní zásady a tabulku cookies →",
+                "privacy_label": "Podmínky a soukromí",
                 "privacy_href": "/privacy",
                 "agree": "Souhlasím",
                 "decline": "Nesouhlasím",
@@ -20,6 +21,7 @@
                 "hide_details": "Hide details",
                 "details_html": "<strong>Technical storage (always active):</strong> essential LocalStorage/SessionStorage keys needed for gameplay (reconnection token, language, dark mode, saved nickname, and this consent choice).<br><br><strong>Anonymous analytics (even if declined):</strong> basic stability and usage metrics without cookies or browser storage (in-memory only, PostHog EU).<br><br><strong>Detailed analytics &amp; session recording (only with consent):</strong> analytical cookies/LocalStorage and gameplay session recordings for debugging. You can withdraw consent anytime via the bottom-left icon.",
                 "privacy_link": "View full Privacy Policy & Cookie Table →",
+                "privacy_label": "Terms and Privacy",
                 "privacy_href": "/en/privacy",
                 "agree": "I agree",
                 "decline": "I disagree",
@@ -95,7 +97,21 @@
             margin: 0;
         }
 
-        .cookie-banner-details-toggle {
+        .cookie-banner-links-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cookie-banner-link-separator {
+            color: var(--text-color, #64748b);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        .cookie-banner-details-toggle,
+        .cookie-banner-privacy-link {
             background: none;
             border: none;
             color: var(--link-color, #b06a20);
@@ -107,7 +123,8 @@
             font-weight: 500;
         }
 
-        .cookie-banner-details-toggle:hover {
+        .cookie-banner-details-toggle:hover,
+        .cookie-banner-privacy-link:hover {
             color: var(--link-color, #8b5a2b);
         }
 
@@ -419,12 +436,13 @@
             </h3>
             <p class="cookie-banner-text">${t.text}</p>
             <div>
-                <button type="button" id="cookie-details-toggle" class="cookie-banner-details-toggle">${t.show_details}</button>
+                <div class="cookie-banner-links-row">
+                    <button type="button" id="cookie-details-toggle" class="cookie-banner-details-toggle">${t.show_details}</button>
+                    <span class="cookie-banner-link-separator" aria-hidden="true">·</span>
+                    <a href="${privacyHref}" target="_blank" rel="noopener noreferrer" class="cookie-banner-privacy-link">${t.privacy_label || t.privacy_link || privacyHref}</a>
+                </div>
                 <div id="cookie-details-content" class="cookie-banner-details-content" style="display: none;">
                     <div>${t.details_html || ""}</div>
-                    <p style="margin: 8px 0 0;">
-                        <a href="${privacyHref}" target="_blank" rel="noopener noreferrer" style="color: inherit; font-weight: 600;">${t.privacy_link || privacyHref}</a>
-                    </p>
                 </div>
             </div>
             <div class="cookie-banner-buttons">
